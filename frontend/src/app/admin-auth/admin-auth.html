@@ -1,0 +1,151 @@
+<section class="auth-shell">
+  <div class="auth-card">
+    <header class="auth-header">
+      <p class="eyebrow">Home-Made Finance</p>
+      <h1>Admin Access</h1>
+      <p class="subtitle">Authorize with the Admin Password to create a new admin and sign in.</p>
+    </header>
+
+    <div class="tab-bar" role="tablist">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="mode() === 'register'"
+        (click)="switchMode('register')"
+      >
+        Create Admin
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="mode() === 'login'"
+        (click)="switchMode('login')"
+      >
+        Admin Login
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+    }
+
+    @if (statusMessage()) {
+      <div class="alert alert-success" role="status">{{ statusMessage() }}</div>
+    }
+
+    @if (mode() === 'register') {
+      <form class="panel form-stack" (ngSubmit)="onRegisterAdmin()">
+        <label class="field">
+          <span>Admin Password (Authorization)</span>
+          <input
+            type="password"
+            name="adminPassword"
+            [(ngModel)]="adminPassword"
+            placeholder="Enter admin password"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Full Name</span>
+          <input
+            type="text"
+            name="adminName"
+            [(ngModel)]="name"
+            placeholder="Enter admin name"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Email Address</span>
+          <input
+            type="email"
+            name="adminEmail"
+            [(ngModel)]="email"
+            placeholder="admin@example.com"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Create Password</span>
+          <input
+            type="password"
+            name="adminPasswordNew"
+            [ngModel]="passwordInput()"
+            (ngModelChange)="onPasswordChange($event)"
+            placeholder="Create a strong password"
+            required
+          />
+        </label>
+
+        <ul class="password-rules" aria-label="Password strength requirements">
+          <li [class.met]="hasMinLength()">At least 8 characters</li>
+          <li [class.met]="hasUppercase()">At least 1 uppercase letter (A-Z)</li>
+          <li [class.met]="hasLowercase()">At least 1 lowercase letter (a-z)</li>
+          <li [class.met]="hasNumber()">At least 1 number (0-9)</li>
+          <li [class.met]="hasSpecialChar()">At least 1 special character (!&#64;#$...)</li>
+        </ul>
+
+        <button type="submit" class="btn btn-primary" [disabled]="loading()">
+          {{ loading() ? 'Creating Admin...' : 'Create Admin' }}
+        </button>
+      </form>
+    } @else {
+      <form class="panel form-stack" (ngSubmit)="onLogin()">
+        <label class="field">
+          <span>Email Address</span>
+          <input
+            type="text"
+            name="loginIdentifier"
+            [(ngModel)]="loginIdentifier"
+            placeholder="admin@example.com"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Password</span>
+          <input
+            type="password"
+            name="loginPassword"
+            [(ngModel)]="loginPassword"
+            placeholder="Enter password"
+            required
+          />
+        </label>
+
+        <button type="submit" class="btn btn-primary" [disabled]="loading()">
+          {{ loading() ? 'Signing In...' : 'Login as Admin' }}
+        </button>
+      </form>
+    }
+
+    @if (currentAdmin()) {
+      <div class="session-card">
+        <div class="session-header">
+          <div>
+            <p class="session-title">Active Backend Session</p>
+            <h3>{{ currentAdmin()!.name }}</h3>
+          </div>
+          <span class="role-badge">{{ currentAdmin()!.role }}</span>
+        </div>
+
+        <dl class="session-details">
+          <div>
+            <dt>Email</dt>
+            <dd>{{ currentAdmin()!.email }}</dd>
+          </div>
+        </dl>
+
+        <div class="session-actions">
+          <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="onCheckProfile()">
+            Verify /api/admin/me
+          </button>
+          <button type="button" class="btn btn-danger" (click)="onLogout()">Logout</button>
+        </div>
+      </div>
+    }
+  </div>
+</section>
