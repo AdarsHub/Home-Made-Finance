@@ -58,6 +58,23 @@ export function validateStrongPassword(password: string): { valid: boolean; mess
   return { valid: true };
 }
 
+export function sha256Hex(value: string): string {
+  return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+export function isSha256Hex(value: string): boolean {
+  return /^[a-f0-9]{64}$/i.test(value);
+}
+
+export function timingSafeMatchHex(aHex: string, bHex: string): boolean {
+  const a = Buffer.from(aHex.toLowerCase(), 'hex');
+  const b = Buffer.from(bHex.toLowerCase(), 'hex');
+  if (a.length === 0 || a.length !== b.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
+}
+
 export function timingSafeMatchText(a: string, b: string): boolean {
   const aHash = crypto.createHash('sha256').update(a).digest();
   const bHash = crypto.createHash('sha256').update(b).digest();

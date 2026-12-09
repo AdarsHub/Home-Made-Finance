@@ -56,6 +56,7 @@ export class AdminAuthComponent implements OnInit {
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
+      this.loadAdmins();
       const savedToken = localStorage.getItem(this.tokenStorageKey);
       if (savedToken) {
         this.authToken.set(savedToken);
@@ -98,6 +99,7 @@ export class AdminAuthComponent implements OnInit {
           this.loginIdentifier = res.admin.email;
           this.statusMessage.set(`${res.message} You can now test Login or /api/admin/me.`);
           this.resetRegistrationForm();
+          this.loadAdmins();
         },
         error: (err) => {
           this.loading.set(false);
@@ -137,6 +139,11 @@ export class AdminAuthComponent implements OnInit {
     this.fetchProfile(token, true);
   }
 
+  onLogAdmins(): void {
+    this.clearMessages();
+    this.loadAdmins(true);
+  }
+
   onLogout(): void {
     this.authToken.set(null);
     this.currentAdmin.set(null);
@@ -145,6 +152,23 @@ export class AdminAuthComponent implements OnInit {
     }
     this.statusMessage.set('Logged out.');
     this.errorMessage.set(null);
+  }
+
+  private loadAdmins(showStatus = false): void {
+    this.adminService.getAdmins().subscribe({
+      next: (res) => {
+        console.log('Admins in DB:', res.admins);
+        if (showStatus) {
+          this.statusMessage.set(`Logged ${res.count} admin(s) to browser & backend console.`);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load admins:', err);
+        if (showStatus) {
+          this.errorMessage.set(err?.error?.message || 'Failed to fetch admins.');
+        }
+      },
+    });
   }
 
   private fetchProfile(token: string, showStatus = false): void {

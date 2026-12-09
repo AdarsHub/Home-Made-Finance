@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AdminAuthComponent } from './admin-auth/admin-auth';
 import { adminGuard } from './auth/admin.guard';
 import { ActiveLoans } from './Components/active-loans/active-loans';
 import { Borrowers } from './Components/borrowers/borrowers';
@@ -14,6 +15,8 @@ import { AppShell } from './app-shell';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
+  { path: 'admin-auth', component: AdminAuthComponent },
+  { path: 'admin', component: AdminAuthComponent },
   {
     path: '',
     component: AppShell,
