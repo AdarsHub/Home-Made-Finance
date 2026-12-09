@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import adminRoutes from './routes/admin.route';
 import customerRoutes from './routes/customer.route';
+import express from 'express';
 
 dotenv.config();
 
