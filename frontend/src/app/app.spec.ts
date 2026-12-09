@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
@@ -5,6 +7,9 @@ import { of } from 'rxjs';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthService } from './auth/auth.service';
+import { provideRouter } from '@angular/router';
+import { App } from './app';
+import { routes } from './app.routes';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -23,6 +28,8 @@ describe('App', () => {
       ],
     })
       .compileComponents();
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
   });
 
   it('should create the app', () => {
@@ -32,6 +39,7 @@ describe('App', () => {
   });
 
   it('should render the application sidebar', async () => {
+  it('should render router outlet', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/dashboard');
@@ -64,5 +72,6 @@ describe('App', () => {
         : link.textContent?.trim();
       expect(compiled.querySelector('main h1')?.textContent?.trim()).toBe(expectedTitle);
     }
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 });
