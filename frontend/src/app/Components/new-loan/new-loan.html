@@ -1,0 +1,376 @@
+<div class="loan-page">
+  <header class="loan-header">
+    <div>
+      <a class="back-link" routerLink="/dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6M9 12h12" />
+        </svg>
+        Back to dashboard
+      </a>
+      <p class="eyebrow">LOAN MANAGEMENT</p>
+      <h1>Create a new loan</h1>
+      <p class="page-description">Add borrower details and review the repayment estimate.</p>
+    </div>
+    <span class="demo-badge"><span></span> Demo workspace</span>
+  </header>
+
+  <div class="loan-layout">
+    <form #loanForm="ngForm" class="loan-form" (ngSubmit)="createPreview(loanForm)">
+      <section class="form-card">
+        <div class="section-heading">
+          <span class="section-icon borrower-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M3 20v-1a6 6 0 0 1 12 0v1m2-8a3.5 3.5 0 1 0 0-7m1 9a5 5 0 0 1 3 4v2" />
+            </svg>
+          </span>
+          <div>
+            <h2>Borrower details</h2>
+            <p>Who is receiving this loan?</p>
+          </div>
+          <span class="step-number">01</span>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <span>Borrower name <b aria-hidden="true">*</b></span>
+            <input
+              type="text"
+              name="borrowerName"
+              placeholder="e.g. Priya Sharma"
+              autocomplete="name"
+              required
+              maxlength="100"
+              [(ngModel)]="borrowerName"
+            />
+          </label>
+          <label class="field">
+            <span>Phone number <b aria-hidden="true">*</b></span>
+            <input
+              type="tel"
+              name="borrowerPhone"
+              placeholder="+91 98765 43210"
+              autocomplete="tel"
+              required
+              minlength="7"
+              maxlength="20"
+              [(ngModel)]="borrowerPhone"
+            />
+          </label>
+          <label class="field">
+            <span>Alternate phone <b aria-hidden="true">*</b></span>
+            <input
+              type="tel"
+              name="alternatePhone"
+              placeholder="+91 98765 43210"
+              autocomplete="tel"
+              required
+              minlength="7"
+              maxlength="20"
+              [(ngModel)]="alternatePhone"
+            />
+          </label>
+          <label class="field">
+            <span>Email <b aria-hidden="true">*</b></span>
+            <input
+              type="email"
+              name="email"
+              placeholder="borrower@example.com"
+              autocomplete="email"
+              required
+              maxlength="254"
+              [(ngModel)]="email"
+            />
+          </label>
+          <label class="field">
+            <span>Loan purpose <b aria-hidden="true">*</b></span>
+            <select name="purpose" required [(ngModel)]="purpose">
+              <option>Personal loan</option>
+              <option>Business loan</option>
+              <option>Education loan</option>
+              <option>Medical loan</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="field field-full">
+            <span>Address <b aria-hidden="true">*</b></span>
+            <textarea
+              name="address"
+              rows="2"
+              maxlength="500"
+              autocomplete="street-address"
+              required
+              placeholder="Street, area, city and postal code"
+              [(ngModel)]="address"
+            ></textarea>
+          </label>
+          <label class="field field-full">
+            <span>Profile picture <small>(optional)</small></span>
+            <span class="profile-upload">
+              <span class="profile-preview">
+                <img
+                  *ngIf="profilePictureUrl() as imageUrl"
+                  [src]="imageUrl"
+                  alt="Selected borrower profile preview"
+                />
+                <svg *ngIf="!profilePictureUrl()" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.5" />
+                  <path d="M5 21v-1a7 7 0 0 1 14 0v1" />
+                </svg>
+              </span>
+              <span class="profile-upload-copy">
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp"
+                  aria-label="Upload borrower profile picture"
+                  (change)="onProfilePictureChange($event)"
+                />
+                <small *ngIf="profilePictureName()">{{ profilePictureName() }}</small>
+                <small *ngIf="!profilePictureName()">Optional · JPG, PNG or WebP, up to 5 MB</small>
+                <small *ngIf="profilePictureError()" class="upload-error" role="alert">
+                  {{ profilePictureError() }}
+                </small>
+              </span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section class="form-card">
+        <div class="section-heading">
+          <span class="section-icon terms-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-3Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </span>
+          <div>
+            <h2>Identity documents</h2>
+            <p>Attach borrower documents for this local preview.</p>
+          </div>
+          <span class="step-number">02</span>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <span>PAN card <small>(optional)</small></span>
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              aria-label="Upload PAN card"
+              (change)="onPanCardChange($event)"
+            />
+            <small *ngIf="panCardFileName()">{{ panCardFileName() }}</small>
+            <small *ngIf="!panCardFileName()">Optional · PDF or image, up to 5 MB</small>
+            <small *ngIf="panCardFileError()" class="upload-error" role="alert">
+              {{ panCardFileError() }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Aadhaar card <small>(optional)</small></span>
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              aria-label="Upload Aadhaar card"
+              (change)="onAadhaarCardChange($event)"
+            />
+            <small *ngIf="aadhaarCardFileName()">{{ aadhaarCardFileName() }}</small>
+            <small *ngIf="!aadhaarCardFileName()">Optional · PDF or image, up to 5 MB</small>
+            <small *ngIf="aadhaarCardFileError()" class="upload-error" role="alert">
+              {{ aadhaarCardFileError() }}
+            </small>
+          </label>
+        </div>
+
+        <div class="estimate-note document-privacy">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+          </svg>
+          <p>Files stay in this browser session. This demo does not upload or save identity documents.</p>
+        </div>
+      </section>
+
+      <section class="form-card">
+        <div class="section-heading">
+          <span class="section-icon terms-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M3 10h18m-13 5h4" />
+            </svg>
+          </span>
+          <div>
+            <h2>Loan terms</h2>
+            <p>Set the amount, rate and repayment period.</p>
+          </div>
+          <span class="step-number">03</span>
+        </div>
+
+        <div class="field-grid">
+          <label class="field">
+            <span>Principal amount</span>
+            <span class="input-with-prefix">
+              <span aria-hidden="true">₹</span>
+              <input
+                type="number"
+                name="principal"
+                min="100"
+                max="10000000"
+                step="100"
+                required
+                [(ngModel)]="principal"
+              />
+            </span>
+          </label>
+          <label class="field">
+            <span>Rate frequency</span>
+            <select name="rateFrequency" required [(ngModel)]="rateFrequency">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Interest rate per {{ rateFrequency }} period</span>
+            <span class="input-with-suffix">
+              <input
+                type="number"
+                name="interestRate"
+                min="0.1"
+                max="20"
+                step="0.1"
+                required
+                [(ngModel)]="interestRate"
+              />
+              <span>%</span>
+            </span>
+          </label>
+          <label class="field">
+            <span>Term</span>
+            <span class="input-with-suffix">
+              <input
+                type="number"
+                name="termMonths"
+                min="1"
+                max="120"
+                step="1"
+                required
+                [(ngModel)]="termMonths"
+              />
+              <span>months</span>
+            </span>
+          </label>
+          <label class="field">
+            <span>Disbursement date</span>
+            <input type="date" name="startDate" required [(ngModel)]="startDate" />
+          </label>
+          <div class="field-full">
+            <p><strong>Terms and conditions</strong></p>
+            <div>
+              <p>Review and discuss these loan terms with the borrower before disbursement:</p>
+              <ul>
+                <li>
+                  Loan principal: {{ principal | currency:'INR':'symbol':'1.0-0' }}.
+                </li>
+                <li>
+                  Interest: {{ interestRate }}% {{ rateFrequency }}, calculated as simple
+                  interest on the original principal for {{ termMonths }} months.
+                </li>
+                <li>
+                  Estimated total repayment: {{ totalRepayment | currency:'INR':'symbol':'1.0-0' }}.
+                  Confirm the actual repayment schedule and due dates with the borrower.
+                </li>
+                <li>
+                  Any extra fees or late charges must be disclosed and separately agreed to
+                  before the loan is issued.
+                </li>
+              </ul>
+              <p class="conditions-disclaimer">
+                Sample terms for this demo only; review them for your needs and applicable requirements.
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  name="loanTermsAgreed"
+                  required
+                  [(ngModel)]="loanTermsAgreed"
+                />
+                <span>I have reviewed and discussed these terms with the borrower.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <a class="button button-secondary" routerLink="/dashboard">Cancel</a>
+        <button
+          class="button button-primary"
+          type="submit"
+          [disabled]="loanForm.invalid"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14m-7-7h14" />
+          </svg>
+          Review loan
+        </button>
+      </div>
+    </form>
+
+    <aside class="preview-card" aria-labelledby="preview-title">
+      <div class="preview-decoration" aria-hidden="true"></div>
+      <div class="preview-topline">
+        <span class="preview-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 17 9 12l4 4 7-9" />
+            <path d="M14 7h6v6" />
+          </svg>
+        </span>
+        <span class="estimate-label">LIVE ESTIMATE</span>
+      </div>
+      <h2 id="preview-title">Repayment snapshot</h2>
+      <p class="preview-copy">A simple-interest estimate based on the terms entered.</p>
+
+      <div class="total-block">
+        <span>Total repayment</span>
+        <strong>{{ totalRepayment | currency:'INR':'symbol':'1.0-0' }}</strong>
+        <small>Principal + estimated interest</small>
+      </div>
+
+      <div class="estimate-rows">
+        <div>
+          <span>Principal</span>
+          <strong>{{ principal | currency:'INR':'symbol':'1.0-0' }}</strong>
+        </div>
+        <div>
+          <span>Estimated interest</span>
+          <strong>{{ estimatedInterest | currency:'INR':'symbol':'1.0-0' }}</strong>
+        </div>
+        <div>
+          <span>Estimated monthly payment</span>
+          <strong>{{ monthlyPayment | currency:'INR':'symbol':'1.0-0' }}</strong>
+        </div>
+        <div>
+          <span>Rate basis</span>
+          <strong>{{ interestRate }}% {{ rateFrequency }}</strong>
+        </div>
+        <div>
+          <span>Repayment period</span>
+          <strong>{{ termMonths }} months</strong>
+        </div>
+      </div>
+
+      <div class="estimate-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5m0-8h.01" />
+        </svg>
+        <p>Simple interest applies the entered rate per selected period; daily and weekly periods are prorated using the actual calendar term. Confirm all terms with the borrower before disbursement.</p>
+      </div>
+
+      <p *ngIf="previewReady()" class="preview-confirmation" role="status">
+        Preview ready. This demo does not save loan records.
+      </p>
+    </aside>
+  </div>
+</div>

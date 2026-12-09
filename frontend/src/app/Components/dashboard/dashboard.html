@@ -1,1 +1,224 @@
-<p>dashboard works!</p>
+<div class="dashboard-page">
+    <header class="dashboard-header">
+      <div>
+        <p class="eyebrow">InterestFlow workspace</p>
+        <h1>Dashboard overview</h1>
+        <p class="welcome-copy">Here’s a snapshot of your lending activity.</p>
+      </div>
+      <div class="header-actions">
+        <span class="demo-badge"><span></span> Demo data</span>
+        <button class="button button-secondary" type="button" (click)="exportLoans()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
+          </svg>
+          Export CSV
+        </button>
+        <a class="button button-primary" routerLink="/new-loan">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New loan
+        </a>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Portfolio summary">
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total principal lent</span>
+          <span class="stat-icon blue">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M3 10h18m-13 5h3" />
+            </svg>
+          </span>
+        </div>
+        <strong class="stat-value">{{ 420000 | currency:'INR':'symbol':'1.0-0' }}</strong>
+        <span class="stat-foot"><span class="trend-up">↗ 8.6%</span> vs. last month</span>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Interest collected</span>
+          <span class="stat-icon green">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 17 9 12l4 4 7-9" />
+              <path d="M14 7h6v6" />
+            </svg>
+          </span>
+        </div>
+        <strong class="stat-value">{{ 38450 | currency:'INR':'symbol':'1.0-0' }}</strong>
+        <span class="stat-foot"><span class="trend-up">↗ 12.4%</span> vs. last month</span>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total outstanding</span>
+          <span class="stat-icon violet">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+          </span>
+        </div>
+        <strong class="stat-value">{{ 458450 | currency:'INR':'symbol':'1.0-0' }}</strong>
+        <span class="stat-foot">Across <strong>12 active loans</strong></span>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Due this month</span>
+          <span class="stat-icon orange">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M16 3v4M8 3v4M3 10h18m-12 5h6" />
+            </svg>
+          </span>
+        </div>
+        <strong class="stat-value">{{ 25000 | currency:'INR':'symbol':'1.0-0' }}</strong>
+        <span class="stat-foot"><strong>3 payments</strong> coming up</span>
+      </article>
+    </section>
+
+    <section class="dashboard-grid" aria-label="Dashboard details">
+      <article class="panel chart-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Interest &amp; repayments</h2>
+            <p>Portfolio activity over time</p>
+          </div>
+          <div class="period-switch" role="group" aria-label="Chart period">
+            <button type="button" [class.selected]="chartPeriod === 'month'" (click)="chartPeriod = 'month'">Monthly</button>
+            <button type="button" [class.selected]="chartPeriod === 'year'" (click)="chartPeriod = 'year'">Full year</button>
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <span><i class="legend-principal"></i> Repayments</span>
+          <span><i class="legend-interest"></i> Interest</span>
+        </div>
+        <div class="chart" role="img" aria-label="Bar chart comparing repayments and interest collected">
+          <div class="chart-axis" aria-hidden="true">
+            <span>₹1L</span>
+            <span>₹75k</span>
+            <span>₹50k</span>
+            <span>₹25k</span>
+            <span>₹0</span>
+          </div>
+          <div class="chart-content">
+            <div class="chart-gridlines" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="chart-columns">
+              <div *ngFor="let point of chartPoints" class="chart-month">
+                <div class="bar-pair">
+                  <span class="bar bar-principal" [style.height.%]="point.principal"></span>
+                  <span class="bar bar-interest" [style.height.%]="point.interest"></span>
+                </div>
+                <span class="month-label">{{ point.label }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel calculator-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Quick interest calculator</h2>
+            <p>Estimate simple interest</p>
+          </div>
+          <span class="calculator-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="2" width="14" height="20" rx="2" />
+              <path d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="calculator-fields">
+          <label>
+            <span>Principal amount</span>
+            <div class="input-wrap"><span>₹</span><input type="number" min="0" [(ngModel)]="calculatorPrincipal" aria-label="Principal amount"></div>
+          </label>
+          <label>
+            <span>Monthly rate</span>
+            <div class="input-wrap"><input type="number" min="0" step="0.1" [(ngModel)]="calculatorRate" aria-label="Monthly interest rate"><span>%</span></div>
+          </label>
+          <label class="months-field">
+            <span>Duration</span>
+            <div class="input-wrap"><input type="number" min="1" [(ngModel)]="calculatorMonths" aria-label="Duration in months"><span>months</span></div>
+          </label>
+        </div>
+
+        <div class="estimate">
+          <span>Estimated interest</span>
+          <strong>{{ estimatedInterest | currency:'INR':'symbol':'1.0-0' }}</strong>
+        </div>
+        <p class="calculator-note">Simple interest estimate. Actual repayment terms may vary.</p>
+      </article>
+
+      <article class="panel loans-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Active loan accounts</h2>
+            <p>Recent loans in your portfolio</p>
+          </div>
+          <a class="text-link" routerLink="/active-loans">View all <span aria-hidden="true">→</span></a>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Borrower</th>
+                <th scope="col">Principal</th>
+                <th scope="col">Rate / month</th>
+                <th scope="col">Next due</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let loan of activeLoans">
+                <td>
+                  <div class="borrower-cell">
+                    <span class="borrower-avatar">{{ loan.initials }}</span>
+                    <span><strong>{{ loan.borrower }}</strong><small>{{ loan.purpose }}</small></span>
+                  </div>
+                </td>
+                <td class="amount-cell">{{ loan.principal | currency:'INR':'symbol':'1.0-0' }}</td>
+                <td>{{ loan.rate }}%</td>
+                <td>{{ loan.nextDue }}</td>
+                <td><span class="status-pill" [ngClass]="loan.status.toLowerCase().replace(' ', '-')">{{ loan.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel reminders-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Upcoming reminders</h2>
+            <p>Next payments to follow up</p>
+          </div>
+          <a class="reminder-count" routerLink="/active-loans">3 due</a>
+        </div>
+
+        <a class="reminder-item" *ngFor="let loan of activeLoans.slice(0, 3)" routerLink="/active-loans">
+          <span class="reminder-mark">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3h8m-7 0v2a7 7 0 1 0 6 0V3m-7 9h6m-3-3v6" />
+            </svg>
+          </span>
+          <span class="reminder-copy">
+            <strong>{{ loan.borrower }}</strong>
+            <small>{{ loan.nextDue }} · {{ loan.status }}</small>
+          </span>
+          <strong class="reminder-amount">{{ (loan.principal * (loan.rate / 100)) | currency:'INR':'symbol':'1.0-0' }}</strong>
+        </a>
+
+        <a class="all-reminders" routerLink="/active-loans">See all reminders <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+  </div>

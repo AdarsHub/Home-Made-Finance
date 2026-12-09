@@ -1,0 +1,97 @@
+<div class="reports-page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
+      <p class="eyebrow">PORTFOLIO OVERVIEW</p>
+      <h1>Reports</h1>
+      <p class="page-description">A clear snapshot of your loan portfolio and repayment progress.</p>
+    </div>
+    <span class="demo-label">DEMO DATA</span>
+  </header>
+
+  <section class="summary-grid" aria-label="Portfolio summary">
+    <article class="summary-card portfolio-card">
+      <span>Principal across active loans</span>
+      <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
+      <small>{{ loans.length }} sample loans</small>
+      <span class="card-icon" aria-hidden="true">₹</span>
+    </article>
+    <article class="summary-card">
+      <span>Loans on track</span>
+      <strong>{{ onTrackCount }}</strong>
+      <small>Payments progressing as expected</small>
+      <span class="card-icon green" aria-hidden="true">✓</span>
+    </article>
+    <article class="summary-card">
+      <span>Due soon</span>
+      <strong>{{ dueSoonCount }}</strong>
+      <small>Keep an eye on upcoming payments</small>
+      <span class="card-icon amber" aria-hidden="true">◷</span>
+    </article>
+    <article class="summary-card">
+      <span>Overdue</span>
+      <strong>{{ overdueCount }}</strong>
+      <small>Follow up with the borrower</small>
+      <span class="card-icon red" aria-hidden="true">!</span>
+    </article>
+  </section>
+
+  <div class="report-grid">
+    <section class="panel status-panel" aria-labelledby="status-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="status-heading">Repayment health</h2>
+          <p>Current status across the sample portfolio.</p>
+        </div>
+        <span class="donut" aria-hidden="true">{{ loans.length }}</span>
+      </div>
+      <div class="status-list">
+        <div class="status-row" *ngFor="let status of statusBreakdown">
+          <span class="status-dot" [ngClass]="status.className"></span>
+          <span>{{ status.label }}</span>
+          <strong>{{ status.count }}</strong>
+          <div class="bar-track">
+            <span [ngClass]="status.className" [style.width.%]="loans.length ? status.count / loans.length * 100 : 0"></span>
+          </div>
+          <small>{{ loans.length ? (status.count / loans.length * 100 | number:'1.0-0') : 0 }}%</small>
+        </div>
+      </div>
+      <div class="progress-summary">
+        <div class="progress-heading">
+          <span>Average repayment progress</span>
+          <strong>{{ averageProgress }}%</strong>
+        </div>
+        <div class="bar-track average-track">
+          <span [style.width.%]="averageProgress"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel follow-up-panel" aria-labelledby="follow-up-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="follow-up-heading">Needs attention</h2>
+          <p>Loans that may need a follow-up.</p>
+        </div>
+        <a routerLink="/active-loans">View loans</a>
+      </div>
+      <ng-container *ngIf="overdueCount + dueSoonCount; else noFollowUps">
+        <ng-container *ngFor="let loan of loans">
+          <article class="follow-up-item" *ngIf="loan.status !== 'On track'">
+            <span class="borrower-avatar">{{ loan.initials }}</span>
+            <div class="borrower-info">
+              <strong>{{ loan.borrower }}</strong>
+              <small>{{ loan.status }} · {{ loan.nextDue }}</small>
+            </div>
+            <span class="loan-amount">{{ loan.principal | currency:'INR':'symbol':'1.0-0' }}</span>
+          </article>
+        </ng-container>
+      </ng-container>
+      <ng-template #noFollowUps>
+        <p class="empty-state">All sample loans are on track.</p>
+      </ng-template>
+    </section>
+  </div>
+
+  <p class="data-note">This report is calculated from illustrative sample loans. It is not a statement of persisted or verified financial records.</p>
+</div>

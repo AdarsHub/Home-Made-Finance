@@ -1,0 +1,124 @@
+<div class="active-loans-page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
+      <p class="eyebrow">LOAN MANAGEMENT</p>
+      <h1>Active Loans</h1>
+      <p class="page-description">Review borrowers, repayment progress, and upcoming payments.</p>
+    </div>
+    <a class="new-loan-button" routerLink="/new-loan">+ New loan</a>
+  </header>
+
+  <section class="summary-grid" aria-label="Active loan summary">
+    <article class="summary-card">
+      <span class="summary-label">Active accounts</span>
+      <strong>{{ activeLoans.length }}</strong>
+      <span class="summary-caption">Currently being tracked</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Principal lent</span>
+      <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
+      <span class="summary-caption">Across all active loans</span>
+    </article>
+    <article class="summary-card due-card">
+      <span class="summary-label">Due soon</span>
+      <strong>{{ dueSoonCount }}</strong>
+      <span class="summary-caption">Payment follow-ups needed</span>
+    </article>
+    <article class="summary-card overdue-card">
+      <span class="summary-label">Overdue</span>
+      <strong>{{ overdueCount }}</strong>
+      <span class="summary-caption">Needs attention</span>
+    </article>
+  </section>
+
+  <section class="loans-panel" aria-labelledby="loans-heading">
+    <div class="panel-heading">
+      <div>
+        <h2 id="loans-heading">Loan portfolio</h2>
+        <p>Search and filter your active accounts.</p>
+      </div>
+      <span class="demo-label">DEMO DATA</span>
+    </div>
+
+    <div class="filters">
+      <label class="search-field">
+        <span class="visually-hidden">Search borrowers or loan purpose</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m16 16 4 4" />
+        </svg>
+        <input
+          type="search"
+          name="loanSearch"
+          placeholder="Search borrower or purpose"
+          [(ngModel)]="searchTerm"
+        />
+      </label>
+      <label class="status-filter">
+        <span class="visually-hidden">Filter by loan status</span>
+        <select name="statusFilter" [(ngModel)]="statusFilter">
+          <option>All statuses</option>
+          <option>On track</option>
+          <option>Due soon</option>
+          <option>Overdue</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Borrower</th>
+            <th scope="col">Principal</th>
+            <th scope="col">Rate / month</th>
+            <th scope="col">Next due</th>
+            <th scope="col">Repayment progress</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let loan of filteredLoans">
+            <td>
+              <div class="borrower-cell">
+                <span class="borrower-avatar" aria-hidden="true">{{ loan.initials }}</span>
+                <span class="borrower-copy">
+                  <strong>{{ loan.borrower }}</strong>
+                  <small>{{ loan.purpose }}</small>
+                </span>
+              </div>
+            </td>
+            <td class="principal">{{ loan.principal | currency:'INR':'symbol':'1.0-0' }}</td>
+            <td>{{ loan.rate }}%</td>
+            <td>{{ loan.nextDue }}</td>
+            <td>
+              <div
+                class="progress-track"
+                role="progressbar"
+                [attr.aria-label]="'Repayment progress for ' + loan.borrower"
+                [attr.aria-valuenow]="loan.progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <span [style.width.%]="loan.progress"></span>
+              </div>
+              <small class="progress-label">{{ loan.progress }}%</small>
+            </td>
+            <td>
+              <span class="status-pill" [ngClass]="loan.status.toLowerCase().replace(' ', '-')">
+                {{ loan.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="filteredLoans.length === 0" class="empty-state" role="status">
+        <strong>No matching loans</strong>
+        <span>Try a different borrower name or status filter.</span>
+      </div>
+    </div>
+    <p class="data-note">This page currently uses sample data. Loan records are not saved yet.</p>
+  </section>
+</div>

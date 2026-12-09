@@ -1,0 +1,119 @@
+<div class="borrowers-page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
+      <p class="eyebrow">PEOPLE &amp; ACCOUNTS</p>
+      <h1>Borrowers / Lenders</h1>
+      <p class="page-description">A clear view of borrower accounts and the lending workspace.</p>
+    </div>
+    <a class="header-button" routerLink="/active-loans">View active loans</a>
+  </header>
+
+  <section class="summary-grid" aria-label="Borrower summary">
+    <article class="summary-card">
+      <span>Borrowers</span>
+      <strong>{{ borrowers.length }}</strong>
+      <small>In the demo portfolio</small>
+    </article>
+    <article class="summary-card">
+      <span>Principal lent</span>
+      <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
+      <small>Across active accounts</small>
+    </article>
+    <article class="summary-card due-card">
+      <span>Due soon</span>
+      <strong>{{ dueSoonCount }}</strong>
+      <small>Follow-ups coming up</small>
+    </article>
+    <article class="summary-card overdue-card">
+      <span>Overdue</span>
+      <strong>{{ overdueCount }}</strong>
+      <small>Accounts needing attention</small>
+    </article>
+  </section>
+
+  <div class="borrowers-layout">
+    <section class="panel borrower-panel" aria-labelledby="borrowers-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="borrowers-heading">Borrower directory</h2>
+          <p>Find borrowers by name, loan purpose, or status.</p>
+        </div>
+        <span class="demo-label">DEMO DATA</span>
+      </div>
+
+      <div class="filters">
+        <label class="search-field">
+          <span class="visually-hidden">Search borrowers</span>
+          <input
+            type="search"
+            name="borrowerSearch"
+            placeholder="Search borrower or purpose"
+            [(ngModel)]="searchTerm"
+          />
+        </label>
+        <label>
+          <span class="visually-hidden">Filter by borrower loan status</span>
+          <select name="statusFilter" [(ngModel)]="statusFilter">
+            <option>All statuses</option>
+            <option>On track</option>
+            <option>Due soon</option>
+            <option>Overdue</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Borrower</th>
+              <th scope="col">Principal</th>
+              <th scope="col">Rate / month</th>
+              <th scope="col">Next due</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let borrower of filteredBorrowers">
+              <td>
+                <div class="borrower-cell">
+                  <span class="avatar" aria-hidden="true">{{ borrower.initials }}</span>
+                  <span>
+                    <strong>{{ borrower.borrower }}</strong>
+                    <small>{{ borrower.purpose }}</small>
+                  </span>
+                </div>
+              </td>
+              <td class="amount">{{ borrower.principal | currency:'INR':'symbol':'1.0-0' }}</td>
+              <td>{{ borrower.rate }}%</td>
+              <td>{{ borrower.nextDue }}</td>
+              <td>
+                <span class="status-pill" [ngClass]="borrower.status.toLowerCase().replace(' ', '-')">
+                  {{ borrower.status }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p *ngIf="filteredBorrowers.length === 0" class="empty-state" role="status">
+          No borrowers match those filters.
+        </p>
+      </div>
+      <p class="data-note">Borrower contact details are not part of this demo dataset.</p>
+    </section>
+
+    <aside class="panel lender-panel" aria-labelledby="lender-heading">
+      <span class="lender-icon" aria-hidden="true">L</span>
+      <p class="eyebrow">LENDING WORKSPACE</p>
+      <h2 id="lender-heading">{{ auth.adminUser()?.username ?? 'Administrator' }}</h2>
+      <span class="role-badge">Workspace administrator</span>
+      <div class="lender-stat">
+        <span>Principal managed</span>
+        <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
+      </div>
+      <a routerLink="/profile">View profile <span aria-hidden="true">→</span></a>
+      <p class="data-note">Lender accounts are represented by the signed-in workspace administrator in this demo.</p>
+    </aside>
+  </div>
+</div>

@@ -1,0 +1,400 @@
+$ink: #17243b;
+$muted: #7b879b;
+$border: #e8ecf3;
+
+.borrowers-page {
+  min-height: 100%;
+  padding: 27px 30px 36px;
+  color: $ink;
+  background: #f5f7fb;
+
+  .page-header,
+  .panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .page-header {
+    margin-bottom: 20px;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 16px;
+    color: #63728b;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .eyebrow {
+    margin: 0 0 5px;
+    color: #728099;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+  }
+
+  h1,
+  h2,
+  p {
+    margin-top: 0;
+  }
+
+  h1 {
+    margin-bottom: 5px;
+    color: #14213a;
+    font-size: 25px;
+  }
+
+  .page-description {
+    margin-bottom: 0;
+    color: $muted;
+    font-size: 12px;
+  }
+
+  .header-button {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    padding: 0 13px;
+    border-radius: 7px;
+    color: #fff;
+    background: #2e65d5;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 15px;
+  }
+
+  .summary-card,
+  .panel {
+    min-width: 0;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .summary-card {
+    display: grid;
+    gap: 7px;
+    padding: 14px 15px;
+
+    > span,
+    small {
+      color: #8490a2;
+      font-size: 10px;
+    }
+
+    strong {
+      color: #15213a;
+      font-size: 20px;
+    }
+  }
+
+  .due-card strong {
+    color: #a16d17;
+  }
+
+  .overdue-card strong {
+    color: #be4c4c;
+  }
+
+  .borrowers-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(220px, .7fr);
+    align-items: start;
+    gap: 14px;
+  }
+
+  .panel {
+    padding: 17px;
+  }
+
+  .panel-heading {
+    margin-bottom: 15px;
+
+    h2 {
+      margin-bottom: 4px;
+      color: #1c2941;
+      font-size: 14px;
+    }
+
+    p {
+      margin-bottom: 0;
+      color: #8994a6;
+      font-size: 10px;
+    }
+  }
+
+  .demo-label {
+    padding: 6px 8px;
+    border-radius: 14px;
+    color: #3971cf;
+    background: #eef4ff;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 13px;
+
+    label,
+    select,
+    input {
+      min-width: 0;
+      height: 36px;
+    }
+
+    label:first-child {
+      flex: 1;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 0 10px;
+      border: 1px solid #e1e6ef;
+      border-radius: 6px;
+      outline: 0;
+      color: #36445b;
+      background: #fff;
+      font: inherit;
+      font-size: 10px;
+
+      &:focus {
+        border-color: #78a1ef;
+        box-shadow: 0 0 0 3px rgb(66 124 230 / 12%);
+      }
+    }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    padding: 9px 7px;
+    border-bottom: 1px solid #edf0f5;
+    color: #8a95a7;
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  td {
+    padding: 11px 7px;
+    border-bottom: 1px solid #f0f2f6;
+    color: #68758a;
+    font-size: 10px;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .borrower-cell {
+    display: flex;
+    min-width: 145px;
+    align-items: center;
+    gap: 8px;
+
+    strong,
+    small {
+      display: block;
+    }
+
+    strong {
+      color: #35435a;
+      font-size: 10px;
+    }
+
+    small {
+      margin-top: 3px;
+      color: #98a2b1;
+      font-size: 9px;
+    }
+  }
+
+  .avatar {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    border-radius: 50%;
+    color: #4268a2;
+    background: #eaf0fb;
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .amount {
+    color: #36445b;
+    font-weight: 600;
+  }
+
+  .status-pill,
+  .role-badge {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 14px;
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  .on-track {
+    color: #198362;
+    background: #e8f7f1;
+  }
+
+  .due-soon {
+    color: #a16d17;
+    background: #fff5df;
+  }
+
+  .overdue {
+    color: #be4c4c;
+    background: #fff0ef;
+  }
+
+  .empty-state,
+  .data-note {
+    color: #98a2b1;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .empty-state {
+    padding: 20px;
+    text-align: center;
+  }
+
+  .data-note {
+    margin: 12px 0 0;
+  }
+
+  .lender-panel {
+    padding: 20px;
+
+    h2 {
+      margin: 8px 0 7px;
+      color: #1c2941;
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    > a {
+      color: #3268ce;
+      font-size: 10px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+  }
+
+  .lender-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    margin-bottom: 15px;
+    border-radius: 10px;
+    color: #3974dd;
+    background: #edf3ff;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .role-badge {
+    color: #5272a5;
+    background: #f1f6ff;
+  }
+
+  .lender-stat {
+    display: grid;
+    gap: 5px;
+    margin: 20px 0 13px;
+    padding: 13px;
+    border-radius: 8px;
+    background: #f7f9fc;
+
+    span {
+      color: #8994a6;
+      font-size: 9px;
+    }
+
+    strong {
+      color: #1c2941;
+      font-size: 17px;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .borrowers-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    padding: 20px 15px 28px;
+
+    .page-header {
+      align-items: flex-start;
+    }
+
+    .header-button {
+      margin-top: 27px;
+      white-space: nowrap;
+    }
+
+    .summary-grid {
+      gap: 8px;
+    }
+
+    .summary-card {
+      padding: 12px;
+    }
+
+    .summary-card strong {
+      font-size: 17px;
+    }
+
+    .filters {
+      flex-direction: column;
+    }
+
+    .panel {
+      padding: 13px;
+    }
+  }
+}
