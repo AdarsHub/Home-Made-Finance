@@ -1,0 +1,58 @@
+<div class="profile-page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
+      <p class="eyebrow">ACCOUNT</p>
+      <h1>My Profile</h1>
+      <p class="page-description">Your administrator account and workspace details.</p>
+    </div>
+    <span class="account-label">LOCAL ADMIN ACCOUNT</span>
+  </header>
+
+  <section class="profile-card" aria-labelledby="profile-heading">
+    <div class="profile-hero">
+      <span class="profile-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 21v-1a7 7 0 0 1 14 0v1" />
+        </svg>
+      </span>
+      <div class="profile-identity">
+        <p class="identity-label">ADMINISTRATOR ACCOUNT</p>
+        <h2 id="profile-heading">{{ username }}</h2>
+        <p class="identity-caption">InterestFlow workspace administrator</p>
+      </div>
+      <span class="account-status"><i aria-hidden="true"></i>Signed in</span>
+    </div>
+
+    <div class="details-section">
+      <div class="section-heading">
+        <h3>Account details</h3>
+        <p>Information associated with your current session.</p>
+      </div>
+
+      <dl class="profile-details">
+        <div>
+          <dt>Username</dt>
+          <dd>{{ username }}</dd>
+        </div>
+        <div>
+          <dt>Account type</dt>
+          <dd>Administrator</dd>
+        </div>
+        <div>
+          <dt>Workspace</dt>
+          <dd>InterestFlow</dd>
+        </div>
+        <div>
+          <dt>Sign-in method</dt>
+          <dd>Local demo account</dd>
+        </div>
+      </dl>
+    </div>
+
+    <p class="profile-note">
+      This demo profile is read-only. Use the three-dot menu in the sidebar to sign out.
+    </p>
+  </section>
+</div>

@@ -1,0 +1,42 @@
+<main class="login-page">
+  <section class="login-card" aria-labelledby="login-title">
+    <a class="login-brand" routerLink="/login" aria-label="InterestFlow sign in">
+      <span class="login-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 17.5 9 12l3.5 3.5L20 7M15 7h5v5" />
+        </svg>
+      </span>
+      <span>Interest<span>Flow</span></span>
+    </a>
+
+    <div class="login-intro">
+      <span class="login-kicker">ADMINISTRATOR ACCESS</span>
+      <h1 id="login-title">Welcome back</h1>
+      <p>Sign in to manage your interest portfolio.</p>
+    </div>
+
+    <form #loginForm="ngForm" (ngSubmit)="submit()">
+      <label for="username">Admin username</label>
+      <input id="username" name="username" type="text" autocomplete="username" required maxlength="256"
+        [(ngModel)]="username" />
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024"
+        [(ngModel)]="password" />
+
+      <p *ngIf="errorMessage()" class="login-error" role="alert">{{ errorMessage() }}</p>
+      <button class="login-submit" type="submit" [disabled]="loginForm.invalid || isSubmitting()">
+        <span *ngIf="isSubmitting()" class="loading-indicator" aria-hidden="true"></span>
+        {{ isSubmitting() ? 'Signing in…' : 'Sign in securely' }}
+      </button>
+    </form>
+
+    <p class="login-security">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="10" width="16" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+      </svg>
+      Local demo sign-in · Not for production
+    </p>
+  </section>
+</main>

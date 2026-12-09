@@ -1,0 +1,35 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../auth/auth.service';
+
+@Component({
+  imports: [CommonModule, FormsModule, RouterLink],
+  selector: 'app-settings',
+  styleUrl: './settings.scss',
+  templateUrl: './settings.html',
+})
+export class Settings {
+  readonly auth = inject(AuthService);
+
+  defaultFrequency: 'daily' | 'weekly' | 'monthly' = 'monthly';
+  defaultRate = 2;
+  reminderDays = 3;
+  repaymentReminders = true;
+  overdueAlerts = true;
+  saveMessage = '';
+
+  savePreferences(): void {
+    this.saveMessage = 'Preferences applied for this session. They are not saved to a backend.';
+  }
+
+  resetPreferences(): void {
+    this.defaultFrequency = 'monthly';
+    this.defaultRate = 2;
+    this.reminderDays = 3;
+    this.repaymentReminders = true;
+    this.overdueAlerts = true;
+    this.saveMessage = 'Preferences reset for this session.';
+  }
+}

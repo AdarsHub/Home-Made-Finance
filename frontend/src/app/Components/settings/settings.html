@@ -1,0 +1,115 @@
+<div class="settings-page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
+      <p class="eyebrow">WORKSPACE PREFERENCES</p>
+      <h1>Settings</h1>
+      <p class="page-description">Manage your loan defaults and reminder preferences.</p>
+    </div>
+    <a class="profile-link" routerLink="/profile">View profile <span aria-hidden="true">→</span></a>
+  </header>
+
+  <div class="settings-layout">
+    <nav class="settings-nav" aria-label="Settings sections">
+      <a href="#account" class="selected">
+        <span aria-hidden="true">◉</span> Account
+      </a>
+      <a href="#loan-defaults">
+        <span aria-hidden="true">₹</span> Loan defaults
+      </a>
+      <a href="#notifications">
+        <span aria-hidden="true">♧</span> Notifications
+      </a>
+    </nav>
+
+    <form class="settings-content" (ngSubmit)="savePreferences()">
+      <section id="account" class="panel account-panel" aria-labelledby="account-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="account-heading">Account</h2>
+            <p>Your signed-in workspace account.</p>
+          </div>
+        </div>
+        <div class="account-row">
+          <span class="account-avatar" aria-hidden="true">
+            {{ (auth.adminUser()?.username || 'A').slice(0, 1).toUpperCase() }}
+          </span>
+          <div class="account-details">
+            <strong>{{ auth.adminUser()?.username || 'Administrator' }}</strong>
+            <span>Workspace administrator</span>
+          </div>
+          <a routerLink="/profile">Profile details</a>
+        </div>
+      </section>
+
+      <section id="loan-defaults" class="panel" aria-labelledby="loan-defaults-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="loan-defaults-heading">Loan defaults</h2>
+            <p>Suggested values when setting up a new loan.</p>
+          </div>
+          <span class="section-icon" aria-hidden="true">₹</span>
+        </div>
+        <div class="field-grid">
+          <label class="field">
+            <span>Default rate frequency</span>
+            <select name="defaultFrequency" [(ngModel)]="defaultFrequency">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Default interest rate</span>
+            <span class="rate-input">
+              <input type="number" name="defaultRate" min="0.1" max="20" step="0.1" [(ngModel)]="defaultRate" />
+              <span>% / {{ defaultFrequency }}</span>
+            </span>
+          </label>
+        </div>
+        <p class="inline-note">These are suggested defaults only; each loan can use its own agreed rate.</p>
+      </section>
+
+      <section id="notifications" class="panel" aria-labelledby="notifications-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="notifications-heading">Notifications</h2>
+            <p>Choose the reminders you would like to see.</p>
+          </div>
+          <span class="section-icon notification-icon" aria-hidden="true">♧</span>
+        </div>
+        <label class="toggle-row">
+          <span class="toggle-copy">
+            <strong>Repayment reminders</strong>
+            <small>Get a reminder before a scheduled repayment.</small>
+          </span>
+          <input type="checkbox" name="repaymentReminders" [(ngModel)]="repaymentReminders" />
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+        <label class="field reminder-days">
+          <span>Remind me this many days before</span>
+          <select name="reminderDays" [(ngModel)]="reminderDays">
+            <option [ngValue]="1">1 day</option>
+            <option [ngValue]="3">3 days</option>
+            <option [ngValue]="7">7 days</option>
+          </select>
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-copy">
+            <strong>Overdue loan alerts</strong>
+            <small>Highlight loans with a missed repayment date.</small>
+          </span>
+          <input type="checkbox" name="overdueAlerts" [(ngModel)]="overdueAlerts" />
+          <span class="toggle-control" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <div class="form-actions">
+        <p class="save-message" *ngIf="saveMessage" role="status">{{ saveMessage }}</p>
+        <button class="reset-button" type="button" (click)="resetPreferences()">Reset</button>
+        <button class="save-button" type="submit">Save preferences</button>
+      </div>
+      <p class="data-note">This frontend demo has no settings API. Changes only affect this page session and are not persisted.</p>
+    </form>
+  </div>
+</div>
