@@ -51,7 +51,10 @@ export class Dashboard {
   }
 
   get estimatedInterest(): number {
-    return this.calculatorPrincipal * (this.calculatorRate / 100) * this.calculatorMonths;
+    const principal = Math.max(0, Number(this.calculatorPrincipal) || 0);
+    const rate = Math.max(0, Number(this.calculatorRate) || 0);
+    const months = Math.max(0, Number(this.calculatorMonths) || 0);
+    return principal * (rate / 100) * months;
   }
 
   exportLoans(): void {

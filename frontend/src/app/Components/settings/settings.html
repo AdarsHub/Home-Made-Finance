@@ -22,7 +22,7 @@
       </a>
     </nav>
 
-    <form class="settings-content" (ngSubmit)="savePreferences()">
+    <form #settingsForm="ngForm" class="settings-content" novalidate (ngSubmit)="savePreferences(settingsForm)">
       <section id="account" class="panel account-panel" aria-labelledby="account-heading">
         <div class="panel-heading">
           <div>
@@ -36,7 +36,7 @@
           </span>
           <div class="account-details">
             <strong>{{ auth.adminUser()?.username || 'Administrator' }}</strong>
-            <span>Workspace administrator</span>
+            <span>{{ auth.adminUser()?.email || 'Workspace administrator' }}</span>
           </div>
           <a routerLink="/profile">Profile details</a>
         </div>
@@ -53,7 +53,7 @@
         <div class="field-grid">
           <label class="field">
             <span>Default rate frequency</span>
-            <select name="defaultFrequency" [(ngModel)]="defaultFrequency">
+            <select name="defaultFrequency" required [(ngModel)]="defaultFrequency">
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
@@ -62,9 +62,22 @@
           <label class="field">
             <span>Default interest rate</span>
             <span class="rate-input">
-              <input type="number" name="defaultRate" min="0.1" max="20" step="0.1" [(ngModel)]="defaultRate" />
+              <input
+                type="number"
+                name="defaultRate"
+                #defaultRateCtrl="ngModel"
+                min="0.1"
+                max="20"
+                step="0.1"
+                required
+                placeholder="2.0"
+                [(ngModel)]="defaultRate"
+              />
               <span>% / {{ defaultFrequency }}</span>
             </span>
+            @if (defaultRateCtrl.invalid && (defaultRateCtrl.touched || settingsForm.submitted)) {
+              <small class="field-error">Enter a default rate between 0.1% and 20%.</small>
+            }
           </label>
         </div>
         <p class="inline-note">These are suggested defaults only; each loan can use its own agreed rate.</p>

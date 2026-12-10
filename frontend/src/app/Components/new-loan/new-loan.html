@@ -15,7 +15,7 @@
   </header>
 
   <div class="loan-layout">
-    <form #loanForm="ngForm" class="loan-form" (ngSubmit)="createPreview(loanForm)">
+    <form #loanForm="ngForm" class="loan-form" novalidate (ngSubmit)="createPreview(loanForm)">
       <section class="form-card">
         <div class="section-heading">
           <span class="section-icon borrower-icon" aria-hidden="true">
@@ -37,54 +37,84 @@
             <input
               type="text"
               name="borrowerName"
+              #borrowerNameCtrl="ngModel"
               placeholder="e.g. Priya Sharma"
               autocomplete="name"
               required
+              minlength="2"
               maxlength="100"
+              pattern=".*[A-Za-z].*"
               [(ngModel)]="borrowerName"
             />
+            @if (borrowerNameCtrl.invalid && (borrowerNameCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">
+                {{ borrowerNameCtrl.errors?.['required'] ? 'Borrower name is required.' : 'Enter a valid name (at least 2 letters).' }}
+              </small>
+            }
           </label>
           <label class="field">
             <span>Phone number <b aria-hidden="true">*</b></span>
             <input
               type="tel"
               name="borrowerPhone"
+              #borrowerPhoneCtrl="ngModel"
               placeholder="+91 98765 43210"
               autocomplete="tel"
               required
-              minlength="7"
+              minlength="10"
               maxlength="20"
+              pattern="^\+?[\d\s()-]{10,18}$"
               [(ngModel)]="borrowerPhone"
             />
+            @if (borrowerPhoneCtrl.invalid && (borrowerPhoneCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">
+                {{ borrowerPhoneCtrl.errors?.['required'] ? 'Phone number is required.' : 'Enter a valid 10–15 digit phone number.' }}
+              </small>
+            }
           </label>
           <label class="field">
             <span>Alternate phone <b aria-hidden="true">*</b></span>
             <input
               type="tel"
               name="alternatePhone"
+              #alternatePhoneCtrl="ngModel"
               placeholder="+91 98765 43210"
               autocomplete="tel"
               required
-              minlength="7"
+              minlength="10"
               maxlength="20"
+              pattern="^\+?[\d\s()-]{10,18}$"
               [(ngModel)]="alternatePhone"
             />
+            @if (alternatePhoneCtrl.invalid && (alternatePhoneCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">
+                {{ alternatePhoneCtrl.errors?.['required'] ? 'Alternate phone number is required.' : 'Enter a valid 10–15 digit phone number.' }}
+              </small>
+            }
           </label>
           <label class="field">
             <span>Email <b aria-hidden="true">*</b></span>
             <input
               type="email"
               name="email"
+              #emailCtrl="ngModel"
               placeholder="borrower@example.com"
               autocomplete="email"
               required
+              email
+              pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
               maxlength="254"
               [(ngModel)]="email"
             />
+            @if (emailCtrl.invalid && (emailCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">
+                {{ emailCtrl.errors?.['required'] ? 'Email address is required.' : 'Enter a valid email address.' }}
+              </small>
+            }
           </label>
           <label class="field">
             <span>Loan purpose <b aria-hidden="true">*</b></span>
-            <select name="purpose" required [(ngModel)]="purpose">
+            <select name="purpose" #purposeCtrl="ngModel" required [(ngModel)]="purpose">
               <option>Personal loan</option>
               <option>Business loan</option>
               <option>Education loan</option>
@@ -96,13 +126,20 @@
             <span>Address <b aria-hidden="true">*</b></span>
             <textarea
               name="address"
+              #addressCtrl="ngModel"
               rows="2"
+              minlength="5"
               maxlength="500"
               autocomplete="street-address"
               required
               placeholder="Street, area, city and postal code"
               [(ngModel)]="address"
             ></textarea>
+            @if (addressCtrl.invalid && (addressCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">
+                {{ addressCtrl.errors?.['required'] ? 'Address is required.' : 'Enter at least 5 characters for the address.' }}
+              </small>
+            }
           </label>
           <label class="field field-full">
             <span>Profile picture <small>(optional)</small></span>
@@ -162,7 +199,7 @@
             />
             <small *ngIf="panCardFileName()">{{ panCardFileName() }}</small>
             <small *ngIf="!panCardFileName()">Optional · PDF or image, up to 5 MB</small>
-            <small *ngIf="panCardFileError()" class="upload-error" role="alert">
+            <small *ngIf="panCardFileError()" class="field-error upload-error" role="alert">
               {{ panCardFileError() }}
             </small>
           </label>
@@ -176,7 +213,7 @@
             />
             <small *ngIf="aadhaarCardFileName()">{{ aadhaarCardFileName() }}</small>
             <small *ngIf="!aadhaarCardFileName()">Optional · PDF or image, up to 5 MB</small>
-            <small *ngIf="aadhaarCardFileError()" class="upload-error" role="alert">
+            <small *ngIf="aadhaarCardFileError()" class="field-error upload-error" role="alert">
               {{ aadhaarCardFileError() }}
             </small>
           </label>
@@ -214,6 +251,7 @@
               <input
                 type="number"
                 name="principal"
+                #principalCtrl="ngModel"
                 min="100"
                 max="10000000"
                 step="100"
@@ -221,6 +259,9 @@
                 [(ngModel)]="principal"
               />
             </span>
+            @if (principalCtrl.invalid && (principalCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">Enter a principal between ₹100 and ₹1,00,00,000.</small>
+            }
           </label>
           <label class="field">
             <span>Rate frequency</span>
@@ -236,6 +277,7 @@
               <input
                 type="number"
                 name="interestRate"
+                #interestRateCtrl="ngModel"
                 min="0.1"
                 max="20"
                 step="0.1"
@@ -244,6 +286,9 @@
               />
               <span>%</span>
             </span>
+            @if (interestRateCtrl.invalid && (interestRateCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">Rate must be between 0.1% and 20%.</small>
+            }
           </label>
           <label class="field">
             <span>Term</span>
@@ -251,6 +296,7 @@
               <input
                 type="number"
                 name="termMonths"
+                #termMonthsCtrl="ngModel"
                 min="1"
                 max="120"
                 step="1"
@@ -259,10 +305,16 @@
               />
               <span>months</span>
             </span>
+            @if (termMonthsCtrl.invalid && (termMonthsCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">Term must be between 1 and 120 months.</small>
+            }
           </label>
           <label class="field">
             <span>Disbursement date</span>
-            <input type="date" name="startDate" required [(ngModel)]="startDate" />
+            <input type="date" name="startDate" #startDateCtrl="ngModel" required [(ngModel)]="startDate" />
+            @if (startDateCtrl.invalid && (startDateCtrl.touched || loanForm.submitted)) {
+              <small class="field-error">Disbursement date is required.</small>
+            }
           </label>
           <div class="field-full">
             <p><strong>Terms and conditions</strong></p>
@@ -288,15 +340,21 @@
               <p class="conditions-disclaimer">
                 Sample terms for this demo only; review them for your needs and applicable requirements.
               </p>
-              <label>
-                <input
-                  type="checkbox"
-                  name="loanTermsAgreed"
-                  required
-                  [(ngModel)]="loanTermsAgreed"
-                />
-                <span>I have reviewed and discussed these terms with the borrower.</span>
-              </label>
+              <div class="terms-check-wrap">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="loanTermsAgreed"
+                    #loanTermsCtrl="ngModel"
+                    required
+                    [(ngModel)]="loanTermsAgreed"
+                  />
+                  <span>I have reviewed and discussed these terms with the borrower.</span>
+                </label>
+                @if (loanTermsCtrl.invalid && (loanTermsCtrl.touched || loanForm.submitted)) {
+                  <small class="field-error">Please confirm that you reviewed these terms with the borrower.</small>
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -307,7 +365,6 @@
         <button
           class="button button-primary"
           type="submit"
-          [disabled]="loanForm.invalid"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 5v14m-7-7h14" />

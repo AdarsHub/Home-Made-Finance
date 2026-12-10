@@ -33,10 +33,6 @@ describe('AdminAuthComponent', () => {
     const component = fixture.componentInstance;
     fixture.detectChanges();
 
-    const initListReq = httpMock.expectOne('http://localhost:3000/api/admin');
-    expect(initListReq.request.method).toBe('GET');
-    initListReq.flush({ count: 0, admins: [] });
-
     component.adminPassword = 'Adarsh@2002';
     component.name = 'Adarsh';
     component.email = 'adarsh@example.com';
@@ -49,13 +45,31 @@ describe('AdminAuthComponent', () => {
     httpMock.expectNone('http://localhost:3000/api/admin/register');
   });
 
-  it('hashes credentials before sending register and login requests', async () => {
+  it('validates email and login identifier format before sending requests', () => {
     const fixture = TestBed.createComponent(AdminAuthComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
 
-    const initListReq = httpMock.expectOne('http://localhost:3000/api/admin');
-    initListReq.flush({ count: 0, admins: [] });
+    component.adminPassword = 'Adarsh@2002';
+    component.name = 'Adarsh';
+    component.email = 'not-an-email';
+    component.onPasswordChange('StrongPass@1');
+    component.onRegisterAdmin();
+    expect(component.errorMessage()).toContain('valid email');
+    httpMock.expectNone('http://localhost:3000/api/admin/register');
+
+    component.switchMode('login');
+    component.loginIdentifier = 'bad';
+    component.loginPassword = 'StrongPass@1';
+    component.onLogin();
+    expect(component.errorMessage()).toContain('valid email address or 10');
+    httpMock.expectNone('http://localhost:3000/api/admin/login');
+  });
+
+  it('hashes credentials on register/login, logs admins via GET /api/admin, and checks /me', async () => {
+    const fixture = TestBed.createComponent(AdminAuthComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
 
     const expectedAdminHash = await sha256Hex('Adarsh@2002');
     const expectedPassHash = await sha256Hex('StrongPass@1');
@@ -67,8 +81,6 @@ describe('AdminAuthComponent', () => {
     expect(component.isStrongPassword()).toBe(true);
 
     component.onRegisterAdmin();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
     const regReq = httpMock.expectOne('http://localhost:3000/api/admin/register');
     expect(regReq.request.method).toBe('POST');
     expect(regReq.request.body).toEqual({
@@ -92,9 +104,15 @@ describe('AdminAuthComponent', () => {
         createdAt: '2026-12-08T09:00:00.000Z',
       },
     });
+    fixture.detectChanges();
 
-    const postRegListReq = httpMock.expectOne('http://localhost:3000/api/admin');
-    postRegListReq.flush({
+    expect(localStorage.getItem('hmf_admin_token')).toBe('jwt-token-1');
+    expect(component.currentAdmin()?.email).toBe('adarsh@example.com');
+
+    component.onLogAdmins();
+    const listReq = httpMock.expectOne('http://localhost:3000/api/admin');
+    expect(listReq.request.method).toBe('GET');
+    listReq.flush({
       count: 1,
       admins: [
         {
@@ -107,16 +125,13 @@ describe('AdminAuthComponent', () => {
       ],
     });
     fixture.detectChanges();
-
-    expect(localStorage.getItem('hmf_admin_token')).toBe('jwt-token-1');
-    expect(component.currentAdmin()?.email).toBe('adarsh@example.com');
+    expect(component.statusMessage()).toContain('Logged 1 admin(s)');
 
     component.onLogout();
     component.switchMode('login');
     component.loginIdentifier = 'adarsh@example.com';
     component.loginPassword = 'StrongPass@1';
     component.onLogin();
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const loginReq = httpMock.expectOne('http://localhost:3000/api/admin/login');
     expect(loginReq.request.method).toBe('POST');
@@ -156,5 +171,54 @@ describe('AdminAuthComponent', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Active Backend Session');
+  });
+
+  it('redirects to returnUrl or /dashboard after successful login when router is configured', async () => {
+    const { provideRouter, Router } = await import('@angular/router');
+    const { Component } = await import('@angular/core');
+
+    @Component({ standalone: true, template: '<p>Dashboard Stub</p>' })
+    class DashboardStub {}
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [AdminAuthComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: 'login', component: AdminAuthComponent },
+          { path: 'dashboard', component: DashboardStub },
+        ]),
+      ],
+    }).compileComponents();
+
+    httpMock = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(AdminAuthComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.switchMode('login');
+    component.loginIdentifier = 'adarsh@example.com';
+    component.loginPassword = 'StrongPass@1';
+    component.onLogin();
+
+    const loginReq = httpMock.expectOne('http://localhost:3000/api/admin/login');
+    loginReq.flush({
+      message: 'Admin login successful.',
+      isAdmin: true,
+      token: 'jwt-token-nav',
+      admin: {
+        id: 'admin-1',
+        name: 'Adarsh',
+        email: 'adarsh@example.com',
+        role: 'admin',
+        createdAt: '2026-12-08T09:00:00.000Z',
+      },
+    });
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/dashboard');
   });
 });

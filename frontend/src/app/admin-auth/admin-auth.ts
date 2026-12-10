@@ -1,7 +1,9 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, Inject, OnInit, PLATFORM_ID, computed, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { AdminService, AdminUser } from '../services/admin.service';
+import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
+import { AdminService } from '../services/admin.service';
 
 type AuthMode = 'register' | 'login';
 
@@ -13,7 +15,11 @@ type AuthMode = 'register' | 'login';
   styleUrl: './admin-auth.scss',
 })
 export class AdminAuthComponent implements OnInit {
-  private readonly tokenStorageKey = 'hmf_admin_token';
+  private readonly authService = inject(AuthService);
+  private readonly adminService = inject(AdminService);
+  private readonly router = inject(Router, { optional: true });
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly mode = signal<AuthMode>('register');
 
@@ -46,20 +52,18 @@ export class AdminAuthComponent implements OnInit {
   readonly statusMessage = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly authToken = signal<string | null>(null);
-  readonly currentAdmin = signal<AdminUser | null>(null);
-
-  constructor(
-    private readonly adminService: AdminService,
-    @Inject(PLATFORM_ID) private readonly platformId: object
-  ) {}
+  readonly authToken = this.authService.authToken;
+  readonly currentAdmin = this.authService.adminUser;
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      this.loadAdmins();
-      const savedToken = localStorage.getItem(this.tokenStorageKey);
-      if (savedToken) {
-        this.authToken.set(savedToken);
+    const defaultMode = this.route?.snapshot.data?.['defaultMode'];
+    if (defaultMode === 'login' || defaultMode === 'register') {
+      this.mode.set(defaultMode);
+    }
+
+    if (this.isBrowser) {
+      const savedToken = this.authService.getToken();
+      if (savedToken && !this.currentAdmin()) {
         this.fetchProfile(savedToken);
       }
     }
@@ -74,8 +78,24 @@ export class AdminAuthComponent implements OnInit {
     this.passwordInput.set(value);
   }
 
-  onRegisterAdmin(): void {
+  onRegisterAdmin(form?: NgForm): void {
     this.clearMessages();
+    form?.control.markAllAsTouched();
+
+    if (!this.adminPassword || !this.name.trim() || !this.email.trim()) {
+      this.errorMessage.set('Please fill in all required admin registration fields.');
+      return;
+    }
+
+    if (this.name.trim().length < 2) {
+      this.errorMessage.set('Full name must be at least 2 characters.');
+      return;
+    }
+
+    if (!this.isValidEmail(this.email.trim())) {
+      this.errorMessage.set('Please enter a valid email address.');
+      return;
+    }
 
     if (!this.isStrongPassword()) {
       this.errorMessage.set(
@@ -84,8 +104,13 @@ export class AdminAuthComponent implements OnInit {
       return;
     }
 
+    if (form && form.invalid) {
+      this.errorMessage.set('Please fix the highlighted fields before continuing.');
+      return;
+    }
+
     this.loading.set(true);
-    this.adminService
+    this.authService
       .registerAdmin({
         adminPassword: this.adminPassword,
         name: this.name.trim(),
@@ -95,11 +120,10 @@ export class AdminAuthComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.loading.set(false);
-          this.saveSession(res.token, res.admin);
           this.loginIdentifier = res.admin.email;
-          this.statusMessage.set(`${res.message} You can now test Login or /api/admin/me.`);
+          this.statusMessage.set(`${res.message} Redirecting to dashboard...`);
           this.resetRegistrationForm();
-          this.loadAdmins();
+          this.navigateToApp();
         },
         error: (err) => {
           this.loading.set(false);
@@ -108,26 +132,34 @@ export class AdminAuthComponent implements OnInit {
       });
   }
 
-  onLogin(): void {
+  onLogin(form?: NgForm): void {
     this.clearMessages();
+    form?.control.markAllAsTouched();
+
+    const identifier = this.loginIdentifier.trim();
+    if (!identifier || !this.loginPassword) {
+      this.errorMessage.set('Please enter your email or mobile number and password.');
+      return;
+    }
+
+    if (!this.isValidIdentifier(identifier)) {
+      this.errorMessage.set('Please enter a valid email address or 10–15 digit mobile number.');
+      return;
+    }
+
     this.loading.set(true);
-    this.adminService
-      .loginAdmin({
-        identifier: this.loginIdentifier.trim(),
-        password: this.loginPassword,
-      })
-      .subscribe({
-        next: (res) => {
-          this.loading.set(false);
-          this.saveSession(res.token, res.admin);
-          this.loginPassword = '';
-          this.statusMessage.set(res.message);
-        },
-        error: (err) => {
-          this.loading.set(false);
-          this.errorMessage.set(err?.error?.message || 'Incorrect password.');
-        },
-      });
+    this.authService.login(identifier, this.loginPassword).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        this.loginPassword = '';
+        this.statusMessage.set(res.message);
+        this.navigateToApp();
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(err?.error?.message || 'Incorrect password.');
+      },
+    });
   }
 
   onCheckProfile(): void {
@@ -139,19 +171,20 @@ export class AdminAuthComponent implements OnInit {
     this.fetchProfile(token, true);
   }
 
-  onLogAdmins(): void {
-    this.clearMessages();
-    this.loadAdmins(true);
+  goToDashboard(): void {
+    this.navigateToApp();
   }
 
   onLogout(): void {
-    this.authToken.set(null);
-    this.currentAdmin.set(null);
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.removeItem(this.tokenStorageKey);
-    }
-    this.statusMessage.set('Logged out.');
-    this.errorMessage.set(null);
+    this.authService.logout().subscribe(() => {
+      this.statusMessage.set('Logged out.');
+      this.errorMessage.set(null);
+    });
+  }
+
+  onLogAdmins(): void {
+    this.clearMessages();
+    this.loadAdmins(true);
   }
 
   private loadAdmins(showStatus = false): void {
@@ -173,21 +206,15 @@ export class AdminAuthComponent implements OnInit {
 
   private fetchProfile(token: string, showStatus = false): void {
     this.loading.set(true);
-    this.adminService.getProfile(token).subscribe({
-      next: (res) => {
+    this.authService.fetchProfile(token).subscribe({
+      next: () => {
         this.loading.set(false);
-        this.currentAdmin.set(res.admin);
         if (showStatus) {
           this.statusMessage.set('Verified active backend session via GET /api/admin/me.');
         }
       },
       error: () => {
         this.loading.set(false);
-        this.authToken.set(null);
-        this.currentAdmin.set(null);
-        if (isPlatformBrowser(this.platformId)) {
-          localStorage.removeItem(this.tokenStorageKey);
-        }
         if (showStatus) {
           this.errorMessage.set('Session token is invalid or expired.');
         }
@@ -195,12 +222,24 @@ export class AdminAuthComponent implements OnInit {
     });
   }
 
-  private saveSession(token: string, admin: AdminUser): void {
-    this.authToken.set(token);
-    this.currentAdmin.set(admin);
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.setItem(this.tokenStorageKey, token);
+  private navigateToApp(): void {
+    if (this.router && this.router.config.length > 0) {
+      void this.router.navigateByUrl(this.getReturnUrl());
     }
+  }
+
+  private getReturnUrl(): string {
+    const returnUrl = this.route?.snapshot.queryParamMap.get('returnUrl');
+    if (
+      returnUrl?.startsWith('/') &&
+      !returnUrl.startsWith('//') &&
+      !returnUrl.startsWith('/\\') &&
+      !returnUrl.startsWith('/login') &&
+      !returnUrl.startsWith('/admin')
+    ) {
+      return returnUrl;
+    }
+    return '/dashboard';
   }
 
   private resetRegistrationForm(): void {
@@ -208,6 +247,18 @@ export class AdminAuthComponent implements OnInit {
     this.name = '';
     this.email = '';
     this.passwordInput.set('');
+  }
+
+  private isValidEmail(email: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  }
+
+  private isValidIdentifier(identifier: string): boolean {
+    if (identifier.includes('@')) {
+      return this.isValidEmail(identifier);
+    }
+    const digitsOnly = identifier.replace(/[\s()-]/g, '');
+    return /^\+?\d{10,15}$/.test(digitsOnly);
   }
 
   private clearMessages(): void {

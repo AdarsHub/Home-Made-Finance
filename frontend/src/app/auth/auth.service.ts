@@ -1,48 +1,59 @@
 import { isPlatformBrowser } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
-import { map, Observable, of, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { AdminAuthResponse, AdminService, AdminUser } from '../services/admin.service';
 
-export interface AdminUser {
+export const ADMIN_TOKEN_STORAGE_KEY = 'hmf_admin_token';
+
+export interface AuthenticatedAdmin {
+  id?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
   username: string;
   role: 'admin';
+  createdAt?: string;
 }
-
-interface MockAdminConfig {
-  username: string;
-  password: string;
-}
-
-export type AdminLoginResult =
-  | { authenticated: true; user: AdminUser }
-  | { authenticated: false; reason: 'invalid-credentials' };
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
+  private readonly adminService = inject(AdminService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly sessionKey = 'interestflow.mock-admin';
-  readonly adminUser = signal<AdminUser | null>(null);
 
-  login(username: string, password: string): Observable<AdminLoginResult> {
-    return this.http.get<MockAdminConfig>('/mock-auth-config.json').pipe(
-      map((config): AdminLoginResult => {
-        if (config.username !== username || config.password !== password) {
-          return { authenticated: false, reason: 'invalid-credentials' };
-        }
-        return {
-          authenticated: true,
-          user: { username: config.username, role: 'admin' },
-        };
-      }),
-      tap((result) => {
-        if (!result.authenticated) {
-          return;
-        }
-        this.adminUser.set(result.user);
-        if (this.isBrowser) {
-          sessionStorage.setItem(this.sessionKey, result.user.username);
-        }
+  readonly authToken = signal<string | null>(this.readStoredToken());
+  readonly adminUser = signal<AuthenticatedAdmin | null>(null);
+
+  private pendingSessionCheck$: Observable<boolean> | null = null;
+
+  registerAdmin(payload: {
+    adminPassword: string;
+    name: string;
+    email: string;
+    password: string;
+  }): Observable<AdminAuthResponse> {
+    return this.adminService
+      .registerAdmin(payload)
+      .pipe(tap((res) => this.saveSession(res.token, res.admin)));
+  }
+
+  login(identifier: string, password: string): Observable<AdminAuthResponse> {
+    return this.adminService
+      .loginAdmin({ identifier, password })
+      .pipe(tap((res) => this.saveSession(res.token, res.admin)));
+  }
+
+  fetchProfile(tokenOverride?: string): Observable<AuthenticatedAdmin> {
+    const token = tokenOverride ?? this.getToken();
+    if (!token) {
+      this.clearSession();
+      return throwError(() => new Error('No admin session token found.'));
+    }
+
+    return this.adminService.getProfile(token).pipe(
+      map((res) => this.saveSession(token, res.admin)),
+      catchError((err) => {
+        this.clearSession();
+        return throwError(() => err);
       }),
     );
   }
@@ -51,16 +62,79 @@ export class AuthService {
     if (!this.isBrowser) {
       return of(false);
     }
-    const username = sessionStorage.getItem(this.sessionKey);
-    this.adminUser.set(username ? { username, role: 'admin' } : null);
-    return of(Boolean(username));
+
+    const token = this.getToken();
+    if (!token) {
+      this.clearSession();
+      return of(false);
+    }
+
+    this.authToken.set(token);
+    if (this.adminUser()) {
+      return of(true);
+    }
+
+    if (!this.pendingSessionCheck$) {
+      this.pendingSessionCheck$ = this.adminService.getProfile(token).pipe(
+        map((res) => {
+          this.saveSession(token, res.admin);
+          return true;
+        }),
+        catchError(() => {
+          this.clearSession();
+          return of(false);
+        }),
+        finalize(() => {
+          this.pendingSessionCheck$ = null;
+        }),
+        shareReplay(1),
+      );
+    }
+
+    return this.pendingSessionCheck$;
   }
 
   logout(): Observable<void> {
-    if (this.isBrowser) {
-      sessionStorage.removeItem(this.sessionKey);
-    }
-    this.adminUser.set(null);
+    this.clearSession();
     return of(void 0);
+  }
+
+  getToken(): string | null {
+    const token = this.authToken() ?? this.readStoredToken();
+    if (token && !this.authToken()) {
+      this.authToken.set(token);
+    }
+    return token;
+  }
+
+  private saveSession(token: string, admin: AdminUser): AuthenticatedAdmin {
+    const authenticatedAdmin: AuthenticatedAdmin = {
+      ...admin,
+      username: admin.name || admin.email,
+    };
+
+    this.authToken.set(token);
+    this.adminUser.set(authenticatedAdmin);
+
+    if (this.isBrowser) {
+      localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+    }
+
+    return authenticatedAdmin;
+  }
+
+  private clearSession(): void {
+    this.authToken.set(null);
+    this.adminUser.set(null);
+    if (this.isBrowser) {
+      localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    }
+  }
+
+  private readStoredToken(): string | null {
+    if (!this.isBrowser) {
+      return null;
+    }
+    return localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
   }
 }

@@ -137,4 +137,18 @@ describe('NewLoan', () => {
     expect(component.panCardFile).toBe(validFile);
     expect(component.panCardFileError()).toContain('supported document file type');
   });
+
+  it('shows inline validation messages when invalid loan fields are submitted', () => {
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const phone = form.querySelector<HTMLInputElement>('[name="borrowerPhone"]')!;
+    phone.value = '123';
+    phone.dispatchEvent(new Event('input'));
+    phone.dispatchEvent(new Event('blur'));
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(component.previewReady()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Borrower name is required.');
+    expect(fixture.nativeElement.textContent).toContain('Enter a valid 10–15 digit phone number.');
+  });
 });

@@ -109,14 +109,24 @@
             <div class="chart-gridlines" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span>
             </div>
-            <div class="chart-columns">
-              <div *ngFor="let point of chartPoints" class="chart-month">
-                <div class="bar-pair">
-                  <span class="bar bar-principal" [style.height.%]="point.principal"></span>
-                  <span class="bar bar-interest" [style.height.%]="point.interest"></span>
+            <div
+              class="chart-columns"
+              [style.gridTemplateColumns]="'repeat(' + chartPoints.length + ', minmax(0, 1fr))'"
+            >
+              @for (point of chartPoints; track chartPeriod + '-' + point.label; let i = $index) {
+                <div class="chart-month" [style.--bar-index]="i" tabindex="0">
+                  <div class="chart-tooltip" aria-hidden="true">
+                    <strong>{{ point.label }}</strong>
+                    <span>Repay: ₹{{ point.principal }}k</span>
+                    <span>Int: ₹{{ point.interest }}k</span>
+                  </div>
+                  <div class="bar-pair">
+                    <span class="bar bar-principal" [style.height.%]="point.principal"></span>
+                    <span class="bar bar-interest" [style.height.%]="point.interest"></span>
+                  </div>
+                  <span class="month-label">{{ point.label }}</span>
                 </div>
-                <span class="month-label">{{ point.label }}</span>
-              </div>
+              }
             </div>
           </div>
         </div>
@@ -136,20 +146,71 @@
           </span>
         </div>
 
-        <div class="calculator-fields">
+        <form #quickCalcForm="ngForm" class="calculator-fields" novalidate>
           <label>
             <span>Principal amount</span>
-            <div class="input-wrap"><span>₹</span><input type="number" min="0" [(ngModel)]="calculatorPrincipal" aria-label="Principal amount"></div>
+            <div class="input-wrap">
+              <span>₹</span>
+              <input
+                type="number"
+                name="calculatorPrincipal"
+                #calcPrincipalCtrl="ngModel"
+                min="100"
+                max="10000000"
+                step="100"
+                required
+                placeholder="50000"
+                [(ngModel)]="calculatorPrincipal"
+                aria-label="Principal amount"
+              />
+            </div>
+            @if (calcPrincipalCtrl.invalid && calcPrincipalCtrl.touched) {
+              <small class="field-error">Enter ₹100 – ₹1,00,00,000.</small>
+            }
           </label>
           <label>
             <span>Monthly rate</span>
-            <div class="input-wrap"><input type="number" min="0" step="0.1" [(ngModel)]="calculatorRate" aria-label="Monthly interest rate"><span>%</span></div>
+            <div class="input-wrap">
+              <input
+                type="number"
+                name="calculatorRate"
+                #calcRateCtrl="ngModel"
+                min="0.1"
+                max="20"
+                step="0.1"
+                required
+                placeholder="2.0"
+                [(ngModel)]="calculatorRate"
+                aria-label="Monthly interest rate"
+              />
+              <span>%</span>
+            </div>
+            @if (calcRateCtrl.invalid && calcRateCtrl.touched) {
+              <small class="field-error">Enter 0.1% – 20%.</small>
+            }
           </label>
           <label class="months-field">
             <span>Duration</span>
-            <div class="input-wrap"><input type="number" min="1" [(ngModel)]="calculatorMonths" aria-label="Duration in months"><span>months</span></div>
+            <div class="input-wrap">
+              <input
+                type="number"
+                name="calculatorMonths"
+                #calcMonthsCtrl="ngModel"
+                min="1"
+                max="120"
+                step="1"
+                required
+                placeholder="5"
+                [(ngModel)]="calculatorMonths"
+                aria-label="Duration in months"
+              />
+              <span>months</span>
+            </div>
+            @if (calcMonthsCtrl.invalid && calcMonthsCtrl.touched) {
+              <small class="field-error">Enter 1 – 120 months.</small>
+            }
           </label>
-        </div>
+        </form>
 
         <div class="estimate">
           <span>Estimated interest</span>
@@ -205,18 +266,20 @@
           <a class="reminder-count" routerLink="/active-loans">3 due</a>
         </div>
 
-        <a class="reminder-item" *ngFor="let loan of activeLoans.slice(0, 3)" routerLink="/active-loans">
-          <span class="reminder-mark">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 3h8m-7 0v2a7 7 0 1 0 6 0V3m-7 9h6m-3-3v6" />
-            </svg>
-          </span>
-          <span class="reminder-copy">
-            <strong>{{ loan.borrower }}</strong>
-            <small>{{ loan.nextDue }} · {{ loan.status }}</small>
-          </span>
-          <strong class="reminder-amount">{{ (loan.principal * (loan.rate / 100)) | currency:'INR':'symbol':'1.0-0' }}</strong>
-        </a>
+        @for (loan of activeLoans.slice(0, 3); track loan.borrower; let i = $index) {
+          <a class="reminder-item" [style.--row-index]="i" routerLink="/active-loans">
+            <span class="reminder-mark">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 3h8m-7 0v2a7 7 0 1 0 6 0V3m-7 9h6m-3-3v6" />
+              </svg>
+            </span>
+            <span class="reminder-copy">
+              <strong>{{ loan.borrower }}</strong>
+              <small>{{ loan.nextDue }} · {{ loan.status }}</small>
+            </span>
+            <strong class="reminder-amount">{{ (loan.principal * (loan.rate / 100)) | currency:'INR':'symbol':'1.0-0' }}</strong>
+          </a>
+        }
 
         <a class="all-reminders" routerLink="/active-loans">See all reminders <span aria-hidden="true">→</span></a>
       </article>
