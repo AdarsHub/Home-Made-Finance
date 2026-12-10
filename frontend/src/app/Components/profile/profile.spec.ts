@@ -14,7 +14,14 @@ describe('Profile', () => {
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { adminUser: signal({ username: 'admin.user', role: 'admin' }) },
+          useValue: {
+            adminUser: signal({
+              username: 'admin.user',
+              name: 'admin.user',
+              email: 'admin@example.com',
+              role: 'admin',
+            }),
+          },
         },
       ],
     }).compileComponents();
@@ -25,7 +32,8 @@ describe('Profile', () => {
 
   it('shows the signed-in administrator account details', () => {
     expect(fixture.nativeElement.textContent).toContain('admin.user');
+    expect(fixture.nativeElement.textContent).toContain('admin@example.com');
     expect(fixture.nativeElement.textContent).toContain('Administrator');
-    expect(fixture.nativeElement.textContent).toContain('read-only');
+    expect(fixture.nativeElement.textContent).toContain('Backend JWT session');
   });
 });

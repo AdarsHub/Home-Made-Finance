@@ -43,18 +43,38 @@
           <h2 id="status-heading">Repayment health</h2>
           <p>Current status across the sample portfolio.</p>
         </div>
-        <span class="donut" aria-hidden="true">{{ loans.length }}</span>
+        <div class="donut-wrap" aria-hidden="true">
+          <svg class="donut-ring" viewBox="0 0 42 42">
+            <circle class="donut-bg" cx="21" cy="21" r="15.9155"></circle>
+            @for (seg of donutSegments; track seg.className; let i = $index) {
+              <circle
+                class="donut-seg"
+                [ngClass]="seg.className"
+                cx="21"
+                cy="21"
+                r="15.9155"
+                [attr.stroke-dasharray]="seg.dashArray"
+                [attr.stroke-dashoffset]="seg.dashOffset"
+                [style.--seg-index]="i"
+                [style.--seg-dash]="seg.dashArray"
+              ></circle>
+            }
+          </svg>
+          <span class="donut-value">{{ loans.length }}</span>
+        </div>
       </div>
       <div class="status-list">
-        <div class="status-row" *ngFor="let status of statusBreakdown">
-          <span class="status-dot" [ngClass]="status.className"></span>
-          <span>{{ status.label }}</span>
-          <strong>{{ status.count }}</strong>
-          <div class="bar-track">
-            <span [ngClass]="status.className" [style.width.%]="loans.length ? status.count / loans.length * 100 : 0"></span>
+        @for (status of statusBreakdown; track status.className; let i = $index) {
+          <div class="status-row" [style.--row-index]="i">
+            <span class="status-dot" [ngClass]="status.className"></span>
+            <span>{{ status.label }}</span>
+            <strong>{{ status.count }}</strong>
+            <div class="bar-track">
+              <span [ngClass]="status.className" [style.width.%]="loans.length ? status.count / loans.length * 100 : 0"></span>
+            </div>
+            <small>{{ loans.length ? (status.count / loans.length * 100 | number:'1.0-0') : 0 }}%</small>
           </div>
-          <small>{{ loans.length ? (status.count / loans.length * 100 | number:'1.0-0') : 0 }}%</small>
-        </div>
+        }
       </div>
       <div class="progress-summary">
         <div class="progress-heading">

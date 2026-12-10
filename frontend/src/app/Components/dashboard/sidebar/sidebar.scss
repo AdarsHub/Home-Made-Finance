@@ -25,7 +25,7 @@ $sidebar-highlight: #78a7ff;
   align-items: center;
   gap: 11px;
   padding: 0 12px;
-  margin-bottom: 48px;
+  margin-bottom: 24px;
   color: #f7f9fc;
   text-decoration: none;
 }
@@ -62,7 +62,7 @@ $sidebar-highlight: #78a7ff;
   padding: 0 13px;
   margin-bottom: 12px;
   color: #73819a;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.3px;
   text-transform: uppercase;
@@ -84,7 +84,7 @@ $sidebar-highlight: #78a7ff;
   border-left: 3px solid transparent;
   border-radius: 7px;
   color: $sidebar-text;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   text-decoration: none;
   transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
@@ -176,7 +176,7 @@ $sidebar-highlight: #78a7ff;
 .profile-name {
   overflow: hidden;
   color: #f0f3f8;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -184,7 +184,7 @@ $sidebar-highlight: #78a7ff;
 
 .profile-role {
   color: #8491a8;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .profile-menu-toggle {
@@ -228,7 +228,7 @@ $sidebar-highlight: #78a7ff;
   color: $sidebar-text;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
 
@@ -251,7 +251,7 @@ $sidebar-highlight: #78a7ff;
 .logout-error {
   margin: 4px 8px 0;
   color: #ffb4ad;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .mobile-menu-toggle,
@@ -314,6 +314,7 @@ $sidebar-highlight: #78a7ff;
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .sidebar,
   .mobile-menu-toggle,
   .nav-item {

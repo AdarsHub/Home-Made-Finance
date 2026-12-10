@@ -41,4 +41,25 @@ export class Reports {
       { label: 'Overdue', count: this.overdueCount, className: 'overdue' },
     ];
   }
+
+  get donutSegments() {
+    const total = this.loans.length;
+    if (!total) {
+      return [];
+    }
+
+    let cumulative = 0;
+    return this.statusBreakdown
+      .filter((item) => item.count > 0)
+      .map((item) => {
+        const percent = (item.count / total) * 100;
+        const segment = {
+          className: item.className,
+          dashArray: `${percent} ${100 - percent}`,
+          dashOffset: -cumulative,
+        };
+        cumulative += percent;
+        return segment;
+      });
+  }
 }

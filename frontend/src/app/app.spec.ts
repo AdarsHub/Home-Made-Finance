@@ -1,35 +1,57 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { App } from './app';
 import { routes } from './app.routes';
-import { AuthService } from './auth/auth.service';
-import { provideRouter } from '@angular/router';
-import { App } from './app';
-import { routes } from './app.routes';
+import { AuthService, AuthenticatedAdmin } from './auth/auth.service';
 
 describe('App', () => {
+  let httpMock: HttpTestingController;
+  let isAuthenticated: boolean;
+  let adminUserSignal = signal<AuthenticatedAdmin | null>(null);
+
   beforeEach(async () => {
+    isAuthenticated = true;
+    adminUserSignal = signal<AuthenticatedAdmin | null>({
+      id: 'admin-1',
+      name: 'Test Admin',
+      username: 'test-admin',
+      email: 'admin@example.com',
+      role: 'admin',
+    });
+
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: AuthService,
           useValue: {
-            adminUser: signal({ username: 'test-admin', role: 'admin' }),
-            checkSession: () => of(true),
-            logout: () => of(void 0),
+            adminUser: adminUserSignal,
+            authToken: signal<string | null>('jwt-token'),
+            getToken: () => (isAuthenticated ? 'jwt-token' : null),
+            checkSession: () => of(isAuthenticated),
+            logout: () => {
+              isAuthenticated = false;
+              adminUserSignal.set(null);
+              return of(void 0);
+            },
           },
         },
       ],
-    })
-      .compileComponents();
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.match('http://localhost:3000/api/status').forEach((req) => req.flush({ message: 'ok' }));
+    httpMock.verify();
   });
 
   it('should create the app', () => {
@@ -38,14 +60,30 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the application sidebar', async () => {
-  it('should render router outlet', async () => {
+  it('should render router outlet and application sidebar when authenticated', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/dashboard');
     await fixture.whenStable();
+
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
     expect(compiled.querySelector('.brand-name')?.textContent).toContain('InterestFlow');
+  });
+
+  it('should redirect unauthenticated users to AdminAuthComponent at /login', async () => {
+    isAuthenticated = false;
+    adminUserSignal.set(null);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/dashboard');
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(router.url).toBe('/login?returnUrl=%2Fdashboard');
+    expect(compiled.querySelector('app-admin-auth')).toBeTruthy();
   });
 
   it('should navigate each menu link while rendering the sidebar only once', async () => {
@@ -67,11 +105,9 @@ describe('App', () => {
 
       expect(router.url).toBe(link.getAttribute('href'));
       expect(compiled.querySelectorAll('app-sidebar')).toHaveLength(1);
-      const expectedTitle = link.textContent?.trim() === 'Dashboard'
-        ? 'Dashboard overview'
-        : link.textContent?.trim();
+      const expectedTitle =
+        link.textContent?.trim() === 'Dashboard' ? 'Dashboard overview' : link.textContent?.trim();
       expect(compiled.querySelector('main h1')?.textContent?.trim()).toBe(expectedTitle);
     }
-    expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 });

@@ -34,16 +34,23 @@
     }
 
     @if (mode() === 'register') {
-      <form class="panel form-stack" (ngSubmit)="onRegisterAdmin()">
+      <form #registerForm="ngForm" class="panel form-stack" novalidate (ngSubmit)="onRegisterAdmin(registerForm)">
         <label class="field">
           <span>Admin Password (Authorization)</span>
           <input
             type="password"
             name="adminPassword"
+            #adminPasswordCtrl="ngModel"
             [(ngModel)]="adminPassword"
             placeholder="Enter admin password"
             required
+            minlength="4"
           />
+          @if (adminPasswordCtrl.invalid && (adminPasswordCtrl.touched || registerForm.submitted)) {
+            <small class="field-error">
+              {{ adminPasswordCtrl.errors?.['required'] ? 'Admin authorization password is required.' : 'Password must be at least 4 characters.' }}
+            </small>
+          }
         </label>
 
         <label class="field">
@@ -51,10 +58,18 @@
           <input
             type="text"
             name="adminName"
+            #adminNameCtrl="ngModel"
             [(ngModel)]="name"
             placeholder="Enter admin name"
             required
+            minlength="2"
+            maxlength="80"
           />
+          @if (adminNameCtrl.invalid && (adminNameCtrl.touched || registerForm.submitted)) {
+            <small class="field-error">
+              {{ adminNameCtrl.errors?.['required'] ? 'Full name is required.' : 'Enter at least 2 characters.' }}
+            </small>
+          }
         </label>
 
         <label class="field">
@@ -62,10 +77,18 @@
           <input
             type="email"
             name="adminEmail"
+            #adminEmailCtrl="ngModel"
             [(ngModel)]="email"
             placeholder="admin@example.com"
             required
+            email
+            pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
           />
+          @if (adminEmailCtrl.invalid && (adminEmailCtrl.touched || registerForm.submitted)) {
+            <small class="field-error">
+              {{ adminEmailCtrl.errors?.['required'] ? 'Email address is required.' : 'Enter a valid email address.' }}
+            </small>
+          }
         </label>
 
         <label class="field">
@@ -73,11 +96,16 @@
           <input
             type="password"
             name="adminPasswordNew"
+            #adminNewPasswordCtrl="ngModel"
             [ngModel]="passwordInput()"
             (ngModelChange)="onPasswordChange($event)"
             placeholder="Create a strong password"
             required
+            minlength="8"
           />
+          @if ((adminNewPasswordCtrl.touched || registerForm.submitted) && !isStrongPassword()) {
+            <small class="field-error">Meet all 5 password strength requirements below.</small>
+          }
         </label>
 
         <ul class="password-rules" aria-label="Password strength requirements">
@@ -93,16 +121,23 @@
         </button>
       </form>
     } @else {
-      <form class="panel form-stack" (ngSubmit)="onLogin()">
+      <form #loginForm="ngForm" class="panel form-stack" novalidate (ngSubmit)="onLogin(loginForm)">
         <label class="field">
-          <span>Email Address</span>
+          <span>Email or Mobile Number</span>
           <input
             type="text"
             name="loginIdentifier"
+            #loginIdentifierCtrl="ngModel"
             [(ngModel)]="loginIdentifier"
-            placeholder="admin@example.com"
+            placeholder="admin@example.com or +919876543210"
             required
+            pattern="^([^\s@]+@[^\s@]+\.[^\s@]{2,}|\+?[\d\s()-]{10,18})$"
           />
+          @if (loginIdentifierCtrl.invalid && (loginIdentifierCtrl.touched || loginForm.submitted)) {
+            <small class="field-error">
+              {{ loginIdentifierCtrl.errors?.['required'] ? 'Email or mobile number is required.' : 'Enter a valid email address or 10–15 digit mobile number.' }}
+            </small>
+          }
         </label>
 
         <label class="field">
@@ -110,10 +145,17 @@
           <input
             type="password"
             name="loginPassword"
+            #loginPasswordCtrl="ngModel"
             [(ngModel)]="loginPassword"
             placeholder="Enter password"
             required
+            minlength="6"
           />
+          @if (loginPasswordCtrl.invalid && (loginPasswordCtrl.touched || loginForm.submitted)) {
+            <small class="field-error">
+              {{ loginPasswordCtrl.errors?.['required'] ? 'Password is required.' : 'Password must be at least 6 characters.' }}
+            </small>
+          }
         </label>
 
         <button type="submit" class="btn btn-primary" [disabled]="loading()">
@@ -133,13 +175,18 @@
         </div>
 
         <dl class="session-details">
-          <div>
-            <dt>Email</dt>
-            <dd>{{ currentAdmin()!.email }}</dd>
-          </div>
+          @if (currentAdmin()!.email) {
+            <div>
+              <dt>Email</dt>
+              <dd>{{ currentAdmin()!.email }}</dd>
+            </div>
+          }
         </dl>
 
         <div class="session-actions">
+          <button type="button" class="btn btn-primary" (click)="goToDashboard()">
+            Go to Dashboard
+          </button>
           <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="onCheckProfile()">
             Verify /api/admin/me
           </button>

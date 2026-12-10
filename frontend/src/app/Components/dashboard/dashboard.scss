@@ -25,7 +25,7 @@
 .eyebrow {
   margin: 0 0 5px;
   color: #728099;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -40,7 +40,7 @@ p {
 h1 {
   margin-bottom: 5px;
   color: #14213a;
-  font-size: 25px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -.55px;
 }
@@ -48,7 +48,7 @@ h1 {
 .welcome-copy {
   margin-bottom: 0;
   color: #7b879b;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .header-actions {
@@ -59,12 +59,12 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 10px;
+  padding: 7px 11px;
   border: 1px solid #f3dfb2;
   border-radius: 20px;
   color: #8a6422;
   background: #fff9eb;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -78,15 +78,15 @@ h1 {
 
 .button {
   display: inline-flex;
-  min-height: 36px;
+  min-height: 38px;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 0 12px;
+  padding: 0 13px;
   border: 1px solid transparent;
   border-radius: 7px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -143,7 +143,7 @@ h1 {
 
 .stat-label {
   color: #778398;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -181,7 +181,7 @@ h1 {
   display: block;
   margin-bottom: 8px;
   color: #15213a;
-  font-size: clamp(18px, 1.7vw, 23px);
+  font-size: clamp(20px, 1.8vw, 25px);
   font-weight: 700;
   letter-spacing: -.45px;
   white-space: nowrap;
@@ -189,7 +189,7 @@ h1 {
 
 .stat-foot {
   color: #8792a4;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .stat-foot strong {
@@ -223,14 +223,14 @@ h1 {
 .panel-heading h2 {
   margin-bottom: 4px;
   color: #1c2941;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .panel-heading p {
   margin-bottom: 0;
   color: #8994a6;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .period-switch {
@@ -241,13 +241,13 @@ h1 {
 }
 
 .period-switch button {
-  padding: 5px 8px;
+  padding: 5px 9px;
   border: 0;
   border-radius: 4px;
   color: #768297;
   background: transparent;
   font: inherit;
-  font-size: 9px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -260,7 +260,7 @@ h1 {
   gap: 15px;
   margin: 19px 0 8px;
   color: #7c8799;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .chart-legend span {
@@ -295,7 +295,7 @@ h1 {
   justify-content: space-between;
   padding: 2px 7px 24px 0;
   color: #9aa4b4;
-  font-size: 8px;
+  font-size: 11px;
   text-align: right;
 }
 
@@ -359,9 +359,9 @@ h1 {
 }
 
 .month-label {
-  height: 17px;
+  height: 18px;
   color: #8994a6;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .calculator-icon {
@@ -381,7 +381,7 @@ h1 {
   min-width: 0;
   gap: 6px;
   color: #68758a;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 
@@ -392,10 +392,10 @@ h1 {
 .input-wrap {
   display: flex;
   min-width: 0;
-  height: 34px;
+  height: 38px;
   align-items: center;
   gap: 7px;
-  padding: 0 9px;
+  padding: 0 10px;
   border: 1px solid #e1e6ef;
   border-radius: 6px;
   color: #8792a4;
@@ -416,12 +416,12 @@ h1 {
   color: #26344c;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: 13.5px;
 }
 
 .input-wrap span {
   flex: 0 0 auto;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .estimate {
@@ -430,22 +430,22 @@ h1 {
   justify-content: space-between;
   gap: 8px;
   margin-top: 16px;
-  padding: 12px;
+  padding: 13px;
   border-radius: 7px;
   color: #4c5d76;
   background: #f4f7fc;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .estimate strong {
   color: #1e5abf;
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .calculator-note {
   margin: 9px 0 0;
   color: #97a1b0;
-  font-size: 9px;
+  font-size: 11.5px;
   line-height: 1.5;
 }
 
@@ -461,7 +461,7 @@ h1 {
 .text-link,
 .all-reminders {
   color: #3268ce;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -480,18 +480,18 @@ table {
 }
 
 th {
-  padding: 9px 8px;
+  padding: 10px 8px;
   border-bottom: 1px solid #edf0f5;
   color: #8a95a7;
-  font-size: 9px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
 td {
-  padding: 10px 8px;
+  padding: 11px 8px;
   border-bottom: 1px solid #f0f2f6;
   color: #68758a;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 tbody tr:last-child td {
@@ -504,14 +504,14 @@ tbody tr:last-child td {
 
 .borrower-avatar {
   display: grid;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
   place-items: center;
   border-radius: 50%;
   color: #4268a2;
   background: #eaf0fb;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -522,14 +522,14 @@ tbody tr:last-child td {
 
 .borrower-cell strong {
   color: #35435a;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .borrower-cell small {
   margin-top: 3px;
   color: #98a2b1;
-  font-size: 9px;
+  font-size: 11.5px;
 }
 
 .amount-cell {
@@ -539,9 +539,9 @@ tbody tr:last-child td {
 
 .status-pill {
   display: inline-block;
-  padding: 4px 7px;
+  padding: 4px 8px;
   border-radius: 12px;
-  font-size: 9px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
@@ -561,11 +561,11 @@ tbody tr:last-child td {
 }
 
 .reminder-count {
-  padding: 5px 8px;
+  padding: 5px 9px;
   border-radius: 14px;
   color: #a16d17;
   background: #fff5df;
-  font-size: 9px;
+  font-size: 11.5px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -603,7 +603,7 @@ tbody tr:last-child td {
 .reminder-copy strong {
   overflow: hidden;
   color: #35435a;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -611,23 +611,19 @@ tbody tr:last-child td {
 
 .reminder-copy small {
   color: #8d98a9;
-  font-size: 9px;
+  font-size: 11.5px;
 }
 
 .reminder-amount {
   margin-left: auto;
   color: #36445b;
-  font-size: 10px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .all-reminders {
   display: block;
   padding-top: 13px;
-}
-
-.section-page {
-  padding: 38px 40px;
 }
 
 @media (max-width: 1100px) {
@@ -690,8 +686,8 @@ tbody tr:last-child td {
   }
 
   .period-switch button {
-    padding: 5px 6px;
-    font-size: 8px;
+    padding: 5px 7px;
+    font-size: 11px;
   }
 
   .chart-columns {
@@ -704,9 +700,5 @@ tbody tr:last-child td {
 
   .bar {
     width: 35%;
-  }
-
-  .section-page {
-    padding: 28px 20px;
   }
 }

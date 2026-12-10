@@ -13,6 +13,14 @@ export class Profile {
   readonly auth = inject(AuthService);
 
   get username(): string {
-    return this.auth.adminUser()?.username ?? 'Administrator';
+    return this.auth.adminUser()?.name || this.auth.adminUser()?.username || 'Administrator';
+  }
+
+  get email(): string | undefined {
+    return this.auth.adminUser()?.email;
+  }
+
+  get phone(): string | undefined {
+    return this.auth.adminUser()?.phone;
   }
 }

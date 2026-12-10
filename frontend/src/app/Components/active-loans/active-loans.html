@@ -51,6 +51,7 @@
         <input
           type="search"
           name="loanSearch"
+          maxlength="80"
           placeholder="Search borrower or purpose"
           [(ngModel)]="searchTerm"
         />
@@ -79,38 +80,43 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let loan of filteredLoans">
-            <td>
-              <div class="borrower-cell">
-                <span class="borrower-avatar" aria-hidden="true">{{ loan.initials }}</span>
-                <span class="borrower-copy">
-                  <strong>{{ loan.borrower }}</strong>
-                  <small>{{ loan.purpose }}</small>
+          @for (loan of filteredLoans; track loan.borrower; let i = $index) {
+            <tr [style.--row-index]="i">
+              <td>
+                <div class="borrower-cell">
+                  <span class="borrower-avatar" aria-hidden="true">{{ loan.initials }}</span>
+                  <span class="borrower-copy">
+                    <strong>{{ loan.borrower }}</strong>
+                    <small>{{ loan.purpose }}</small>
+                  </span>
+                </div>
+              </td>
+              <td class="principal">{{ loan.principal | currency:'INR':'symbol':'1.0-0' }}</td>
+              <td>{{ loan.rate }}%</td>
+              <td>{{ loan.nextDue }}</td>
+              <td>
+                <div
+                  class="progress-track"
+                  role="progressbar"
+                  [attr.aria-label]="'Repayment progress for ' + loan.borrower"
+                  [attr.aria-valuenow]="loan.progress"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <span
+                    [ngClass]="loan.status.toLowerCase().replace(' ', '-')"
+                    [style.width.%]="loan.progress"
+                  ></span>
+                </div>
+                <small class="progress-label">{{ loan.progress }}%</small>
+              </td>
+              <td>
+                <span class="status-pill" [ngClass]="loan.status.toLowerCase().replace(' ', '-')">
+                  {{ loan.status }}
                 </span>
-              </div>
-            </td>
-            <td class="principal">{{ loan.principal | currency:'INR':'symbol':'1.0-0' }}</td>
-            <td>{{ loan.rate }}%</td>
-            <td>{{ loan.nextDue }}</td>
-            <td>
-              <div
-                class="progress-track"
-                role="progressbar"
-                [attr.aria-label]="'Repayment progress for ' + loan.borrower"
-                [attr.aria-valuenow]="loan.progress"
-                aria-valuemin="0"
-                aria-valuemax="100"
-              >
-                <span [style.width.%]="loan.progress"></span>
-              </div>
-              <small class="progress-label">{{ loan.progress }}%</small>
-            </td>
-            <td>
-              <span class="status-pill" [ngClass]="loan.status.toLowerCase().replace(' ', '-')">
-                {{ loan.status }}
-              </span>
-            </td>
-          </tr>
+              </td>
+            </tr>
+          }
         </tbody>
       </table>
 
