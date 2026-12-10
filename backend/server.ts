@@ -1,9 +1,11 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
+import express from 'express';
 import mongoose from 'mongoose';
 import adminRoutes from './routes/admin.route';
 import customerRoutes from './routes/customer.route';
-
+import dns from 'node:dns';
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 dotenv.config();
 
 const app = express();

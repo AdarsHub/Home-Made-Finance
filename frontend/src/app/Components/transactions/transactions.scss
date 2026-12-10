@@ -24,7 +24,7 @@ $border: #e8ecf3;
     display: inline-block;
     margin-bottom: 16px;
     color: #63728b;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     text-decoration: none;
   }
@@ -32,7 +32,7 @@ $border: #e8ecf3;
   .eyebrow {
     margin: 0 0 5px;
     color: #728099;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: .1em;
   }
@@ -46,24 +46,24 @@ $border: #e8ecf3;
   h1 {
     margin-bottom: 5px;
     color: #14213a;
-    font-size: 25px;
+    font-size: 27px;
   }
 
   .page-description {
     margin-bottom: 0;
     color: $muted;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .header-button {
     display: inline-flex;
-    min-height: 38px;
+    min-height: 40px;
     align-items: center;
-    padding: 0 13px;
+    padding: 0 15px;
     border-radius: 7px;
     color: #fff;
     background: #2e65d5;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     text-decoration: none;
   }
@@ -86,17 +86,17 @@ $border: #e8ecf3;
   .summary-card {
     display: grid;
     gap: 7px;
-    padding: 14px 15px;
+    padding: 15px 16px;
 
     > span,
     small {
       color: #8490a2;
-      font-size: 10px;
+      font-size: 12.5px;
     }
 
     strong {
       color: #15213a;
-      font-size: 20px;
+      font-size: 23px;
     }
   }
 
@@ -123,22 +123,22 @@ $border: #e8ecf3;
     h2 {
       margin-bottom: 4px;
       color: #1c2941;
-      font-size: 14px;
+      font-size: 16px;
     }
 
     p {
       margin-bottom: 0;
       color: #8994a6;
-      font-size: 10px;
+      font-size: 12.5px;
     }
   }
 
   .demo-label {
-    padding: 6px 8px;
+    padding: 6px 10px;
     border-radius: 14px;
     color: #3971cf;
     background: #eef4ff;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -155,15 +155,15 @@ $border: #e8ecf3;
     input,
     select {
       width: 100%;
-      height: 36px;
-      padding: 0 10px;
+      height: 38px;
+      padding: 0 11px;
       border: 1px solid #e1e6ef;
       border-radius: 6px;
       outline: 0;
       color: #36445b;
       background: #fff;
       font: inherit;
-      font-size: 10px;
+      font-size: 13px;
 
       &:focus {
         border-color: #78a1ef;
@@ -193,18 +193,18 @@ $border: #e8ecf3;
   }
 
   th {
-    padding: 10px 9px;
+    padding: 11px 9px;
     border-bottom: 1px solid #edf0f5;
     color: #8a95a7;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 600;
   }
 
   td {
-    padding: 12px 9px;
+    padding: 13px 9px;
     border-bottom: 1px solid #f0f2f6;
     color: #68758a;
-    font-size: 10px;
+    font-size: 13px;
   }
 
   tbody tr:last-child td {
@@ -253,9 +253,9 @@ $border: #e8ecf3;
 
   .status-pill {
     display: inline-block;
-    padding: 5px 8px;
+    padding: 5px 9px;
     border-radius: 14px;
-    font-size: 9px;
+    font-size: 11.5px;
     font-weight: 600;
 
     &.completed {
@@ -272,7 +272,7 @@ $border: #e8ecf3;
   .empty-state,
   .data-note {
     color: #98a2b1;
-    font-size: 10px;
+    font-size: 12.5px;
     line-height: 1.5;
   }
 

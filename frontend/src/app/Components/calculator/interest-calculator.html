@@ -24,18 +24,21 @@
         </div>
       </div>
 
-      <div class="field-grid">
+      <form #calcForm="ngForm" class="field-grid" novalidate>
         <label class="field">
           <span>Principal amount</span>
           <span class="input-with-prefix">
             <span aria-hidden="true">₹</span>
-            <input type="number" name="principal" min="100" max="10000000" step="100" required
-              [(ngModel)]="principal" />
+            <input type="number" name="principal" #principalCtrl="ngModel" min="100" max="10000000" step="100" required
+              placeholder="50000" [(ngModel)]="principal" />
           </span>
+          @if (principalCtrl.invalid && principalCtrl.touched) {
+            <small class="field-error">Enter a principal between ₹100 and ₹1,00,00,000.</small>
+          }
         </label>
         <label class="field">
           <span>Rate frequency</span>
-          <select name="rateFrequency" required [(ngModel)]="rateFrequency">
+          <select name="rateFrequency" #rateFrequencyCtrl="ngModel" required [(ngModel)]="rateFrequency">
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
             <option value="monthly">Monthly</option>
@@ -44,24 +47,33 @@
         <label class="field">
           <span>Interest rate per {{ rateFrequency }} period</span>
           <span class="input-with-suffix">
-            <input type="number" name="interestRate" min="0.1" max="20" step="0.1" required
-              [(ngModel)]="interestRate" />
+            <input type="number" name="interestRate" #interestRateCtrl="ngModel" min="0.1" max="20" step="0.1" required
+              placeholder="2.0" [(ngModel)]="interestRate" />
             <span>%</span>
           </span>
+          @if (interestRateCtrl.invalid && interestRateCtrl.touched) {
+            <small class="field-error">Rate must be between 0.1% and 20%.</small>
+          }
         </label>
         <label class="field">
           <span>Term</span>
           <span class="input-with-suffix">
-            <input type="number" name="termMonths" min="1" max="120" step="1" required
-              [(ngModel)]="termMonths" />
+            <input type="number" name="termMonths" #termMonthsCtrl="ngModel" min="1" max="120" step="1" required
+              placeholder="6" [(ngModel)]="termMonths" />
             <span>months</span>
           </span>
+          @if (termMonthsCtrl.invalid && termMonthsCtrl.touched) {
+            <small class="field-error">Term must be between 1 and 120 months.</small>
+          }
         </label>
         <label class="field field-full">
           <span>Start date</span>
-          <input type="date" name="startDate" required [(ngModel)]="startDate" />
+          <input type="date" name="startDate" #startDateCtrl="ngModel" required [(ngModel)]="startDate" />
+          @if (startDateCtrl.invalid && startDateCtrl.touched) {
+            <small class="field-error">Start date is required.</small>
+          }
         </label>
-      </div>
+      </form>
     </section>
 
     <aside class="estimate-card" aria-labelledby="estimate-heading">

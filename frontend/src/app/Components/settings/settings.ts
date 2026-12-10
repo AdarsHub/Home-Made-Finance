@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 
@@ -20,7 +20,12 @@ export class Settings {
   overdueAlerts = true;
   saveMessage = '';
 
-  savePreferences(): void {
+  savePreferences(form?: NgForm): void {
+    form?.control.markAllAsTouched();
+    if (form && form.invalid) {
+      this.saveMessage = 'Please fix the invalid preference fields before saving.';
+      return;
+    }
     this.saveMessage = 'Preferences applied for this session. They are not saved to a backend.';
   }
 

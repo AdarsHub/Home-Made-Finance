@@ -113,7 +113,9 @@ export class NewLoan implements OnDestroy {
   }
 
   createPreview(form: NgForm): void {
+    form.control.markAllAsTouched();
     if (!form.valid) {
+      this.previewReady.set(false);
       return;
     }
 

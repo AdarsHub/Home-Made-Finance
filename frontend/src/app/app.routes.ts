@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './auth/admin.guard';
+import { AdminAuthComponent } from './admin-auth/admin-auth';
+import { adminGuard, guestGuard } from './auth/admin.guard';
 import { ActiveLoans } from './Components/active-loans/active-loans';
 import { Borrowers } from './Components/borrowers/borrowers';
 import { InterestCalculator } from './Components/calculator/interest-calculator';
-import { Login } from './Components/login/login';
 import { Dashboard } from './Components/dashboard/dashboard';
 import { NewLoan } from './Components/new-loan/new-loan';
 import { Profile } from './Components/profile/profile';
@@ -13,7 +13,17 @@ import { Transactions } from './Components/transactions/transactions';
 import { AppShell } from './app-shell';
 
 export const routes: Routes = [
-  { path: 'login', component: Login },
+  {
+    path: 'login',
+    component: AdminAuthComponent,
+    canActivate: [guestGuard],
+    data: { defaultMode: 'login' },
+  },
+  {
+    path: 'admin',
+    component: AdminAuthComponent,
+    data: { defaultMode: 'register' },
+  },
   {
     path: '',
     component: AppShell,

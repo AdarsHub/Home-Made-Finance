@@ -20,7 +20,7 @@ $border: #e8ecf3;
     display: inline-block;
     margin-bottom: 16px;
     color: #63728b;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     text-decoration: none;
   }
@@ -28,7 +28,7 @@ $border: #e8ecf3;
   .eyebrow {
     margin: 0 0 5px;
     color: #728099;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: .1em;
   }
@@ -42,22 +42,22 @@ $border: #e8ecf3;
   h1 {
     margin-bottom: 5px;
     color: #14213a;
-    font-size: 25px;
+    font-size: 27px;
   }
 
   .page-description {
     margin-bottom: 0;
     color: $muted;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .profile-link {
     display: inline-flex;
-    min-height: 35px;
+    min-height: 36px;
     align-items: center;
     gap: 8px;
     color: #3971cf;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 600;
     text-decoration: none;
   }
@@ -87,7 +87,7 @@ $border: #e8ecf3;
       padding: 0 9px;
       border-radius: 6px;
       color: #68758a;
-      font-size: 10px;
+      font-size: 13px;
       font-weight: 600;
       text-decoration: none;
 
@@ -96,7 +96,7 @@ $border: #e8ecf3;
         width: 18px;
         place-items: center;
         color: #8390a5;
-        font-size: 12px;
+        font-size: 14px;
       }
 
       &:hover,
@@ -135,13 +135,13 @@ $border: #e8ecf3;
     h2 {
       margin: 0 0 4px;
       color: #1c2941;
-      font-size: 14px;
+      font-size: 16px;
     }
 
     p {
       margin: 0;
       color: #8994a6;
-      font-size: 10px;
+      font-size: 12.5px;
     }
   }
 
@@ -157,7 +157,7 @@ $border: #e8ecf3;
     > a {
       margin-left: auto;
       color: #3971cf;
-      font-size: 10px;
+      font-size: 12.5px;
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
@@ -183,12 +183,12 @@ $border: #e8ecf3;
 
     strong {
       color: #34415a;
-      font-size: 11px;
+      font-size: 14px;
     }
 
     span {
       color: #8994a6;
-      font-size: 9px;
+      font-size: 12px;
     }
   }
 
@@ -219,24 +219,24 @@ $border: #e8ecf3;
     display: grid;
     gap: 7px;
     color: #45536b;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 600;
 
     > select,
     .rate-input {
       width: 100%;
-      min-height: 38px;
+      min-height: 40px;
       border: 1px solid #e1e6ef;
       border-radius: 7px;
       color: #36445b;
       background: #fff;
       font: inherit;
-      font-size: 11px;
+      font-size: 13.5px;
       font-weight: 400;
     }
 
     > select {
-      padding: 0 10px;
+      padding: 0 11px;
     }
   }
 
@@ -247,20 +247,20 @@ $border: #e8ecf3;
     input {
       width: 100%;
       min-width: 0;
-      min-height: 36px;
-      padding: 0 10px;
+      min-height: 38px;
+      padding: 0 11px;
       border: 0;
       outline: 0;
       color: #36445b;
       background: transparent;
       font: inherit;
-      font-size: 11px;
+      font-size: 13.5px;
     }
 
     > span {
       padding: 0 10px;
       color: #8390a5;
-      font-size: 9px;
+      font-size: 12px;
       white-space: nowrap;
     }
   }
@@ -269,7 +269,7 @@ $border: #e8ecf3;
   .data-note {
     margin: 11px 0 0;
     color: #8994a6;
-    font-size: 9px;
+    font-size: 12px;
     line-height: 1.5;
   }
 
@@ -316,12 +316,12 @@ $border: #e8ecf3;
 
     strong {
       color: #3e4c63;
-      font-size: 10px;
+      font-size: 13px;
     }
 
     small {
       color: #8994a6;
-      font-size: 9px;
+      font-size: 12px;
     }
   }
 
@@ -364,19 +364,19 @@ $border: #e8ecf3;
     flex: 1;
     margin: 0;
     color: #28775f;
-    font-size: 9px;
+    font-size: 12.5px;
   }
 
   .reset-button,
   .save-button {
-    min-height: 35px;
-    padding: 0 12px;
+    min-height: 38px;
+    padding: 0 14px;
     border: 1px solid #e1e6ef;
     border-radius: 7px;
     color: #56647a;
     background: #fff;
     font: inherit;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
   }
@@ -412,7 +412,7 @@ $border: #e8ecf3;
 
     .settings-nav a {
       gap: 4px;
-      font-size: 9px;
+      font-size: 12px;
     }
 
     .panel {

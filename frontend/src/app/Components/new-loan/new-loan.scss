@@ -21,17 +21,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
   color: #63728b;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   transition: .16s ease;
-}
-
-.back-link:hover {
-  color: #2e65d5;
-  transform: translateX(-2px);
 }
 
 .back-link svg,
@@ -53,7 +48,7 @@
 .eyebrow {
   margin: 0 0 5px;
   color: #728099;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .11em;
 }
@@ -61,7 +56,7 @@
 .loan-header h1 {
   margin: 0 0 6px;
   color: #14213a;
-  font-size: 26px;
+  font-size: 27px;
   font-weight: 700;
   letter-spacing: -.6px;
 }
@@ -69,19 +64,19 @@
 .page-description {
   margin: 0;
   color: #7b879b;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .demo-badge {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 11px;
+  padding: 8px 12px;
   border: 1px solid #f3dfb2;
   border-radius: 20px;
   color: #8a6422;
   background: #fff9eb;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -160,20 +155,20 @@
 .section-heading h2 {
   margin: 0 0 3px;
   color: #1b2942;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .section-heading p {
   margin: 0;
   color: #8893a5;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .step-number {
   margin-left: auto;
   color: #b6c0cf;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .08em;
 }
@@ -189,19 +184,19 @@
   min-width: 0;
   gap: 7px;
   color: #45536b;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .field > span:first-child b {
   color: #d65050;
-  font-size: 12px;
+  font-size: 13px;
 }
 
-.field small {
+.field small:not(.field-error) {
   margin-left: 4px;
   color: #98a2b1;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -209,15 +204,15 @@
 .field select,
 .field textarea {
   width: 100%;
-  min-height: 40px;
-  padding: 0 11px;
+  min-height: 41px;
+  padding: 0 12px;
   border: 1px solid #e1e6ef;
   border-radius: 7px;
   outline: 0;
   color: #26344c;
   background: #fff;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   transition: .16s ease;
 }
@@ -286,7 +281,7 @@
   flex: 0 0 auto;
   place-items: center;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .input-with-prefix > span {
@@ -296,7 +291,7 @@
 .input-with-suffix > span {
   width: auto;
   color: #8792a3;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -316,15 +311,15 @@
 
 .button {
   display: inline-flex;
-  min-height: 39px;
+  min-height: 40px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 14px;
+  padding: 0 15px;
   border: 1px solid transparent;
   border-radius: 8px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
@@ -393,11 +388,11 @@
 }
 
 .estimate-label {
-  padding: 6px 8px;
+  padding: 6px 9px;
   border-radius: 20px;
   color: #3971cf;
   background: #eef4ff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .08em;
 }
@@ -405,13 +400,13 @@
 .preview-card h2 {
   margin: 0 0 5px;
   color: #1b2942;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .preview-copy {
   margin: 0;
   color: #8994a6;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
@@ -428,12 +423,12 @@
 .total-block > span,
 .total-block small {
   color: #74829a;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .total-block strong {
   color: #172d56;
-  font-size: 26px;
+  font-size: 27px;
   font-weight: 750;
   letter-spacing: -.7px;
 }
@@ -452,12 +447,12 @@
 
 .estimate-rows span {
   color: #7d899d;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .estimate-rows strong {
   color: #2b3a54;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 650;
   text-align: right;
 }
@@ -467,7 +462,7 @@
   align-items: flex-start;
   gap: 8px;
   margin-top: 18px;
-  padding: 11px;
+  padding: 12px;
   border-radius: 8px;
   color: #7787a0;
   background: #f6f8fc;
@@ -482,18 +477,18 @@
 
 .estimate-note p {
   margin: 0;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 .preview-confirmation {
   margin: 12px 0 0;
-  padding: 10px 11px;
+  padding: 10px 12px;
   border: 1px solid #ccebdc;
   border-radius: 8px;
   color: #18764f;
   background: #f0faf5;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.5;
   animation: card-arrive 250ms ease-out both;
 }

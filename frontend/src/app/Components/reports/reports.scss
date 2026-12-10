@@ -24,7 +24,7 @@ $border: #e8ecf3;
     display: inline-block;
     margin-bottom: 16px;
     color: #63728b;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     text-decoration: none;
   }
@@ -32,7 +32,7 @@ $border: #e8ecf3;
   .eyebrow {
     margin: 0 0 5px;
     color: #728099;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: .1em;
   }
@@ -46,21 +46,21 @@ $border: #e8ecf3;
   h1 {
     margin-bottom: 5px;
     color: #14213a;
-    font-size: 25px;
+    font-size: 27px;
   }
 
   .page-description {
     margin-bottom: 0;
     color: $muted;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .demo-label {
-    padding: 6px 9px;
+    padding: 6px 10px;
     border-radius: 14px;
     color: #3971cf;
     background: #eef4ff;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
   }
 
@@ -89,17 +89,17 @@ $border: #e8ecf3;
     small {
       max-width: calc(100% - 25px);
       color: #8490a2;
-      font-size: 10px;
+      font-size: 12.5px;
     }
 
     strong {
       color: #15213a;
-      font-size: 20px;
+      font-size: 23px;
     }
   }
 
   .portfolio-card strong {
-    font-size: 19px;
+    font-size: 22px;
   }
 
   .card-icon {
@@ -149,18 +149,18 @@ $border: #e8ecf3;
     h2 {
       margin-bottom: 4px;
       color: #1c2941;
-      font-size: 14px;
+      font-size: 16px;
     }
 
     p {
       margin-bottom: 0;
       color: #8994a6;
-      font-size: 10px;
+      font-size: 12.5px;
     }
 
     > a {
       color: #3971cf;
-      font-size: 10px;
+      font-size: 12.5px;
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
@@ -188,20 +188,20 @@ $border: #e8ecf3;
 
   .status-row {
     display: grid;
-    grid-template-columns: 9px minmax(66px, auto) 20px minmax(50px, 1fr) 30px;
+    grid-template-columns: 9px minmax(78px, auto) 24px minmax(50px, 1fr) 36px;
     align-items: center;
     gap: 8px;
     color: #65728a;
-    font-size: 10px;
+    font-size: 13px;
 
     > strong {
       color: #34415a;
-      font-size: 10px;
+      font-size: 13px;
     }
 
     > small {
       color: #8792a4;
-      font-size: 9px;
+      font-size: 12px;
       text-align: right;
     }
   }
@@ -261,7 +261,7 @@ $border: #e8ecf3;
     gap: 10px;
     margin-bottom: 9px;
     color: #68758a;
-    font-size: 10px;
+    font-size: 13px;
 
     strong {
       color: #34415a;
@@ -286,14 +286,14 @@ $border: #e8ecf3;
 
   .borrower-avatar {
     display: grid;
-    width: 31px;
-    height: 31px;
-    flex: 0 0 31px;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
     place-items: center;
     border-radius: 50%;
     color: #5674a7;
     background: #edf2fb;
-    font-size: 9px;
+    font-size: 11.5px;
     font-weight: 700;
   }
 
@@ -306,20 +306,20 @@ $border: #e8ecf3;
     strong {
       overflow: hidden;
       color: #36445b;
-      font-size: 10px;
+      font-size: 13px;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     small {
       color: #8994a6;
-      font-size: 9px;
+      font-size: 11.5px;
     }
   }
 
   .loan-amount {
     color: #36445b;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -327,7 +327,7 @@ $border: #e8ecf3;
   .empty-state,
   .data-note {
     color: #98a2b1;
-    font-size: 10px;
+    font-size: 12.5px;
     line-height: 1.5;
   }
 
