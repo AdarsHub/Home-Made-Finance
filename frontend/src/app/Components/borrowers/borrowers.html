@@ -1,120 +1,178 @@
-<div class="borrowers-page">
-  <header class="page-header">
+<div class="lm-page borrowers-page">
+  <header class="lm-header">
     <div>
       <a class="back-link" routerLink="/dashboard">← Dashboard</a>
-      <p class="eyebrow">PEOPLE &amp; ACCOUNTS</p>
+      <p class="eyebrow">CUSTOMER MANAGEMENT</p>
       <h1>Borrowers / Lenders</h1>
-      <p class="page-description">A clear view of borrower accounts and the lending workspace.</p>
+      <p class="page-description">
+        Register customers, monitor combined active loan exposure, and open multi-loan dashboards.
+      </p>
     </div>
-    <a class="header-button" routerLink="/active-loans">View active loans</a>
+    <div class="lm-actions">
+      <button mat-stroked-button type="button" (click)="toggleRegisterForm()">
+        {{ showRegisterForm() ? 'Close Form' : '+ Register Customer' }}
+      </button>
+      <a mat-flat-button color="primary" routerLink="/new-loan">+ New Loan</a>
+    </div>
   </header>
 
-  <section class="summary-grid" aria-label="Borrower summary">
-    <article class="summary-card">
-      <span>Borrowers</span>
-      <strong>{{ borrowers.length }}</strong>
-      <small>In the demo portfolio</small>
+  @if (errorMessage()) {
+    <div class="lm-alert error" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="lm-alert success" role="status">{{ successMessage() }}</div>
+  }
+
+  @if (showRegisterForm()) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Register New Customer</mat-card-title>
+        <mat-card-subtitle>Customers can hold unlimited independent loans.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <form #custForm="ngForm" (ngSubmit)="registerCustomer(custForm)" novalidate>
+          <div class="lm-form-grid" style="margin-top: 12px">
+            <mat-form-field appearance="outline">
+              <mat-label>Customer Name</mat-label>
+              <input matInput name="name" [(ngModel)]="name" required minlength="2" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Mobile Number</mat-label>
+              <input matInput name="phone" [(ngModel)]="phone" required pattern="^\+?[\d\s()-]{10,18}$" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Alternate Phone (Optional)</mat-label>
+              <input matInput name="alternatePhone" [(ngModel)]="alternatePhone" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Email (Optional)</mat-label>
+              <input matInput type="email" name="email" [(ngModel)]="email" />
+            </mat-form-field>
+          </div>
+
+          <div class="lm-form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Address</mat-label>
+              <input matInput name="address" [(ngModel)]="address" required />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Notes (Optional)</mat-label>
+              <input matInput name="notes" [(ngModel)]="notes" />
+            </mat-form-field>
+          </div>
+
+          <div class="lm-actions">
+            <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
+              {{ submitting() ? 'Saving...' : 'Save Customer' }}
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <section class="lm-kpi-grid" aria-label="Customer portfolio summary">
+    <article class="lm-kpi-card">
+      <span>Total Customers</span>
+      <strong>{{ customers().length }}</strong>
+      <small>Registered borrowers</small>
     </article>
-    <article class="summary-card">
-      <span>Principal lent</span>
-      <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
-      <small>Across active accounts</small>
+    <article class="lm-kpi-card">
+      <span>Active Principal Exposure</span>
+      <strong>{{ formatCurrency(totalActivePrincipal()) }}</strong>
+      <small>Combined active principal</small>
     </article>
-    <article class="summary-card due-card">
-      <span>Due soon</span>
-      <strong>{{ dueSoonCount }}</strong>
-      <small>Follow-ups coming up</small>
+    <article class="lm-kpi-card">
+      <span>Warning Tier (₹1L–₹1.49L)</span>
+      <strong>{{ warningCount() }}</strong>
+      <small>Approaching ₹1,50,000 limit</small>
     </article>
-    <article class="summary-card overdue-card">
-      <span>Overdue</span>
-      <strong>{{ overdueCount }}</strong>
-      <small>Accounts needing attention</small>
+    <article class="lm-kpi-card">
+      <span>High Risk (₹1,50,000+)</span>
+      <strong>{{ highRiskCount() }}</strong>
+      <small>Exceeded ₹1,50,000 threshold</small>
     </article>
   </section>
 
-  <div class="borrowers-layout">
-    <section class="panel borrower-panel" aria-labelledby="borrowers-heading">
-      <div class="panel-heading">
-        <div>
-          <h2 id="borrowers-heading">Borrower directory</h2>
-          <p>Find borrowers by name, loan purpose, or status.</p>
-        </div>
-        <span class="demo-label">DEMO DATA</span>
-      </div>
-
-      <div class="filters">
-        <label class="search-field">
-          <span class="visually-hidden">Search borrowers</span>
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>Search customer name, phone, code, or address</mat-label>
           <input
-            type="search"
-            name="borrowerSearch"
-            maxlength="80"
-            placeholder="Search borrower or purpose"
-            [(ngModel)]="searchTerm"
+            matInput
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+            name="customerSearch"
           />
-        </label>
-        <label>
-          <span class="visually-hidden">Filter by borrower loan status</span>
-          <select name="statusFilter" [(ngModel)]="statusFilter">
-            <option>All statuses</option>
-            <option>On track</option>
-            <option>Due soon</option>
-            <option>Overdue</option>
-          </select>
-        </label>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Risk Tier</mat-label>
+          <mat-select [ngModel]="riskFilter()" (ngModelChange)="riskFilter.set($event)" name="riskFilter">
+            <mat-option value="all">All tiers</mat-option>
+            <mat-option value="normal">Normal (&lt; ₹1,00,000)</mat-option>
+            <mat-option value="warning">Warning (₹1L–₹1.49L)</mat-option>
+            <mat-option value="high_risk">High Risk (₹1,50,000+)</mat-option>
+          </mat-select>
+        </mat-form-field>
       </div>
 
-      <div class="table-wrap">
-        <table>
+      <div class="lm-table-wrap">
+        <table class="lm-table">
           <thead>
             <tr>
-              <th scope="col">Borrower</th>
-              <th scope="col">Principal</th>
-              <th scope="col">Rate / month</th>
-              <th scope="col">Next due</th>
-              <th scope="col">Status</th>
+              <th>Customer</th>
+              <th>Contact &amp; Address</th>
+              <th>Loans (Active / Total)</th>
+              <th>Active Outstanding Principal</th>
+              <th>Total Current Payable</th>
+              <th>Risk Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let borrower of filteredBorrowers">
-              <td>
-                <div class="borrower-cell">
-                  <span class="avatar" aria-hidden="true">{{ borrower.initials }}</span>
-                  <span>
-                    <strong>{{ borrower.borrower }}</strong>
-                    <small>{{ borrower.purpose }}</small>
+            @for (cust of filteredCustomers(); track cust.id) {
+              <tr>
+                <td>
+                  <strong>{{ cust.name }}</strong>
+                  <div class="muted">{{ cust.customerCode }}</div>
+                </td>
+                <td>
+                  <div>{{ cust.phone }}</div>
+                  <div class="muted">{{ cust.address }}</div>
+                </td>
+                <td>{{ cust.summary.activeLoansCount + cust.summary.overdueLoansCount }} / {{ cust.summary.totalLoans }}</td>
+                <td><strong>{{ formatCurrency(cust.risk.totalActiveOutstandingPrincipal) }}</strong></td>
+                <td>{{ formatCurrency(cust.summary.totalCurrentPayable) }}</td>
+                <td>
+                  <span class="risk-pill" [class]="cust.risk.riskLevel">
+                    {{ riskLabel(cust.risk.riskLevel) }}
                   </span>
-                </div>
-              </td>
-              <td class="amount">{{ borrower.principal | currency:'INR':'symbol':'1.0-0' }}</td>
-              <td>{{ borrower.rate }}%</td>
-              <td>{{ borrower.nextDue }}</td>
-              <td>
-                <span class="status-pill" [ngClass]="borrower.status.toLowerCase().replace(' ', '-')">
-                  {{ borrower.status }}
-                </span>
-              </td>
-            </tr>
+                </td>
+                <td>
+                  <div class="lm-actions">
+                    <a mat-stroked-button [routerLink]="['/customers', cust.id]">Dashboard</a>
+                    <a mat-flat-button color="primary" [routerLink]="['/new-loan']" [queryParams]="{ customerId: cust.id }">
+                      + Loan
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-cell">
+                  {{ loading() ? 'Loading customers...' : 'No customers found. Register your first customer above.' }}
+                </td>
+              </tr>
+            }
           </tbody>
         </table>
-        <p *ngIf="filteredBorrowers.length === 0" class="empty-state" role="status">
-          No borrowers match those filters.
-        </p>
       </div>
-      <p class="data-note">Borrower contact details are not part of this demo dataset.</p>
-    </section>
-
-    <aside class="panel lender-panel" aria-labelledby="lender-heading">
-      <span class="lender-icon" aria-hidden="true">L</span>
-      <p class="eyebrow">LENDING WORKSPACE</p>
-      <h2 id="lender-heading">{{ auth.adminUser()?.username ?? 'Administrator' }}</h2>
-      <span class="role-badge">Workspace administrator</span>
-      <div class="lender-stat">
-        <span>Principal managed</span>
-        <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
-      </div>
-      <a routerLink="/profile">View profile <span aria-hidden="true">→</span></a>
-      <p class="data-note">Lender accounts are represented by the signed-in workspace administrator in this demo.</p>
-    </aside>
-  </div>
+    </mat-card-content>
+  </mat-card>
 </div>

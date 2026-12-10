@@ -1,118 +1,183 @@
-<div class="calculator-page">
-  <header class="page-header">
+<div class="lm-page calculator-page">
+  <header class="lm-header">
     <div>
       <a class="back-link" routerLink="/dashboard">← Dashboard</a>
       <p class="eyebrow">PLAN A REPAYMENT</p>
       <h1>Interest Calculator</h1>
-      <p class="page-description">Estimate simple interest before agreeing loan terms.</p>
+      <p class="page-description">
+        Simulate Monthly, Daily Fixed-Period, Custom, or Interest-Free loans before creating terms.
+      </p>
     </div>
-    <span class="demo-label">ESTIMATE ONLY</span>
+    <a
+      mat-flat-button
+      color="primary"
+      routerLink="/new-loan"
+      [queryParams]="{
+        principal: principal(),
+        method: method(),
+        ratePercent: ratePercent(),
+        periodDays: periodDays(),
+        periodAmount: periodAmount()
+      }"
+    >
+      Use in New Loan
+    </a>
   </header>
 
-  <div class="calculator-layout">
-    <section class="panel calculator-form" aria-labelledby="calculator-heading">
-      <div class="section-heading">
-        <span class="calculator-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <rect x="5" y="2" width="14" height="20" rx="2" />
-            <path d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
-          </svg>
-        </span>
-        <div>
-          <h2 id="calculator-heading">Loan details</h2>
-          <p>Enter the principal, rate, and term.</p>
-        </div>
-      </div>
+  <div class="lm-two-col">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Calculation Inputs</mat-card-title>
+      </mat-card-header>
+      <mat-card-content style="margin-top: 12px">
+        <div class="lm-form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Principal Amount (₹)</mat-label>
+            <input
+              matInput
+              type="number"
+              min="1"
+              name="calcPrincipal"
+              [ngModel]="principal()"
+              (ngModelChange)="principal.set($event)"
+            />
+          </mat-form-field>
 
-      <form #calcForm="ngForm" class="field-grid" novalidate>
-        <label class="field">
-          <span>Principal amount</span>
-          <span class="input-with-prefix">
-            <span aria-hidden="true">₹</span>
-            <input type="number" name="principal" #principalCtrl="ngModel" min="100" max="10000000" step="100" required
-              placeholder="50000" [(ngModel)]="principal" />
-          </span>
-          @if (principalCtrl.invalid && principalCtrl.touched) {
-            <small class="field-error">Enter a principal between ₹100 and ₹1,00,00,000.</small>
-          }
-        </label>
-        <label class="field">
-          <span>Rate frequency</span>
-          <select name="rateFrequency" #rateFrequencyCtrl="ngModel" required [(ngModel)]="rateFrequency">
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Interest rate per {{ rateFrequency }} period</span>
-          <span class="input-with-suffix">
-            <input type="number" name="interestRate" #interestRateCtrl="ngModel" min="0.1" max="20" step="0.1" required
-              placeholder="2.0" [(ngModel)]="interestRate" />
-            <span>%</span>
-          </span>
-          @if (interestRateCtrl.invalid && interestRateCtrl.touched) {
-            <small class="field-error">Rate must be between 0.1% and 20%.</small>
-          }
-        </label>
-        <label class="field">
-          <span>Term</span>
-          <span class="input-with-suffix">
-            <input type="number" name="termMonths" #termMonthsCtrl="ngModel" min="1" max="120" step="1" required
-              placeholder="6" [(ngModel)]="termMonths" />
-            <span>months</span>
-          </span>
-          @if (termMonthsCtrl.invalid && termMonthsCtrl.touched) {
-            <small class="field-error">Term must be between 1 and 120 months.</small>
-          }
-        </label>
-        <label class="field field-full">
-          <span>Start date</span>
-          <input type="date" name="startDate" #startDateCtrl="ngModel" required [(ngModel)]="startDate" />
-          @if (startDateCtrl.invalid && startDateCtrl.touched) {
-            <small class="field-error">Start date is required.</small>
-          }
-        </label>
-      </form>
-    </section>
+          <mat-form-field appearance="outline">
+            <mat-label>Interest Method</mat-label>
+            <mat-select name="calcMethod" [ngModel]="method()" (ngModelChange)="method.set($event)">
+              <mat-option value="monthly">Monthly Interest (%)</mat-option>
+              <mat-option value="daily_period">Daily Fixed Period (₹ per N days)</mat-option>
+              <mat-option value="custom">Custom Rule</mat-option>
+              <mat-option value="interest_free">Interest-Free</mat-option>
+            </mat-select>
+          </mat-form-field>
 
-    <aside class="estimate-card" aria-labelledby="estimate-heading">
-      <p class="eyebrow">LIVE ESTIMATE</p>
-      <h2 id="estimate-heading">Repayment snapshot</h2>
-      <p class="estimate-copy">Simple interest on the original principal.</p>
+          <mat-form-field appearance="outline">
+            <mat-label>Start Date</mat-label>
+            <input
+              matInput
+              type="date"
+              name="calcStart"
+              [ngModel]="startDate()"
+              (ngModelChange)="startDate.set($event)"
+            />
+          </mat-form-field>
 
-      <div class="total-block">
-        <span>Total repayment</span>
-        <strong>{{ totalRepayment | currency:'INR':'symbol':'1.0-0' }}</strong>
-        <small>Principal + estimated interest</small>
-      </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Calculate Until Date</mat-label>
+            <input
+              matInput
+              type="date"
+              name="calcEnd"
+              [ngModel]="asOfDate()"
+              (ngModelChange)="asOfDate.set($event)"
+            />
+          </mat-form-field>
+        </div>
 
-      <dl class="estimate-details">
-        <div>
-          <dt>Principal</dt>
-          <dd>{{ principal | currency:'INR':'symbol':'1.0-0' }}</dd>
-        </div>
-        <div>
-          <dt>Estimated interest</dt>
-          <dd>{{ estimatedInterest | currency:'INR':'symbol':'1.0-0' }}</dd>
-        </div>
-        <div>
-          <dt>Rate basis</dt>
-          <dd>{{ interestRate }}% {{ rateFrequency }}</dd>
-        </div>
-        <div>
-          <dt>Interest periods</dt>
-          <dd>{{ periodDescription }}</dd>
-        </div>
-        <div>
-          <dt>Estimated monthly payment</dt>
-          <dd>{{ estimatedMonthlyPayment | currency:'INR':'symbol':'1.0-0' }}</dd>
-        </div>
-      </dl>
+        @if (method() === 'monthly') {
+          <div class="lm-form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Monthly Rate (% per month)</mat-label>
+              <input
+                matInput
+                type="number"
+                step="0.01"
+                name="calcRate"
+                [ngModel]="ratePercent()"
+                (ngModelChange)="ratePercent.set($event)"
+              />
+            </mat-form-field>
+          </div>
+        }
 
-      <p class="estimate-note">
-        Daily and weekly rates are prorated using the actual calendar term. Confirm the rate basis and repayment schedule with the borrower.
-      </p>
-    </aside>
+        @if (method() === 'daily_period') {
+          <div class="lm-form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Agreed Period Days</mat-label>
+              <input
+                matInput
+                type="number"
+                min="1"
+                name="calcPeriodDays"
+                [ngModel]="periodDays()"
+                (ngModelChange)="periodDays.set($event)"
+              />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Agreed Period Interest (₹)</mat-label>
+              <input
+                matInput
+                type="number"
+                min="0"
+                name="calcPeriodAmount"
+                [ngModel]="periodAmount()"
+                (ngModelChange)="periodAmount.set($event)"
+              />
+            </mat-form-field>
+          </div>
+        }
+
+        @if (method() === 'custom') {
+          <div class="lm-form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Custom Rule</mat-label>
+              <mat-select
+                name="calcCustomRule"
+                [ngModel]="customRule()"
+                (ngModelChange)="customRule.set($event)"
+              >
+                <mat-option value="fixed_per_days">Fixed ₹ every N days</mat-option>
+                <mat-option value="fixed_per_month">Fixed ₹ every month</mat-option>
+                <mat-option value="per_day">Fixed ₹ per day</mat-option>
+                <mat-option value="one_time_fixed">One-time fixed interest</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Custom Amount (₹)</mat-label>
+              <input
+                matInput
+                type="number"
+                min="0"
+                name="calcCustomAmount"
+                [ngModel]="customAmount()"
+                (ngModelChange)="customAmount.set($event)"
+              />
+            </mat-form-field>
+            @if (customRule() === 'fixed_per_days') {
+              <mat-form-field appearance="outline">
+                <mat-label>Interval Days (N)</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="1"
+                  name="calcCustomDays"
+                  [ngModel]="periodDays()"
+                  (ngModelChange)="periodDays.set($event)"
+                />
+              </mat-form-field>
+            }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="lm-preview-card">
+      <mat-card-header>
+        <mat-card-title>Calculation Breakdown</mat-card-title>
+      </mat-card-header>
+      <mat-card-content style="margin-top: 10px">
+        <div class="lm-preview-row"><span>Principal</span><strong>{{ formatCurrency(preview().principal) }}</strong></div>
+        <div class="lm-preview-row"><span>Daily Interest</span><strong>{{ formatCurrency(preview().dailyInterest) }}</strong></div>
+        <div class="lm-preview-row"><span>Monthly Interest</span><strong>{{ formatCurrency(preview().monthlyInterest) }}</strong></div>
+        <div class="lm-preview-row"><span>Chargeable Days</span><strong>{{ preview().chargeableDays }} days ({{ preview().completedMonths }} mo + {{ preview().extraDays }} d)</strong></div>
+        <div class="lm-preview-row"><span>Accumulated Interest</span><strong>{{ formatCurrency(preview().accumulatedInterest) }}</strong></div>
+        <div class="lm-preview-total">
+          <span>Expected Total Payable</span>
+          <span>{{ formatCurrency(preview().expectedTotalPayable) }}</span>
+        </div>
+      </mat-card-content>
+    </mat-card>
   </div>
 </div>

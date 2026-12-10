@@ -3,6 +3,7 @@ import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angul
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { AdminService } from '../services/admin.service';
 
 type AuthMode = 'register' | 'login';
 
@@ -15,6 +16,7 @@ type AuthMode = 'register' | 'login';
 })
 export class AdminAuthComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  private readonly adminService = inject(AdminService);
   private readonly router = inject(Router, { optional: true });
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -60,6 +62,10 @@ export class AdminAuthComponent implements OnInit {
     }
 
     if (this.isBrowser) {
+      if (this.route?.snapshot.queryParamMap.get('sessionExpired') === '1') {
+        this.mode.set('login');
+        this.errorMessage.set('Your admin session expired or requires sign-in. Please log in again.');
+      }
       const savedToken = this.authService.getToken();
       if (savedToken && !this.currentAdmin()) {
         this.fetchProfile(savedToken);
@@ -177,6 +183,28 @@ export class AdminAuthComponent implements OnInit {
     this.authService.logout().subscribe(() => {
       this.statusMessage.set('Logged out.');
       this.errorMessage.set(null);
+    });
+  }
+
+  onLogAdmins(): void {
+    this.clearMessages();
+    this.loadAdmins(true);
+  }
+
+  private loadAdmins(showStatus = false): void {
+    this.adminService.getAdmins().subscribe({
+      next: (res) => {
+        console.log('Admins in DB:', res.admins);
+        if (showStatus) {
+          this.statusMessage.set(`Logged ${res.count} admin(s) to browser & backend console.`);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load admins:', err);
+        if (showStatus) {
+          this.errorMessage.set(err?.error?.message || 'Failed to fetch admins.');
+        }
+      },
     });
   }
 

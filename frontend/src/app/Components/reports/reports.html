@@ -4,33 +4,39 @@
       <a class="back-link" routerLink="/dashboard">← Dashboard</a>
       <p class="eyebrow">PORTFOLIO OVERVIEW</p>
       <h1>Reports</h1>
-      <p class="page-description">A clear snapshot of your loan portfolio and repayment progress.</p>
+      <p class="page-description">Live snapshot of your lending portfolio, dues, and repayment progress.</p>
     </div>
-    <span class="demo-label">DEMO DATA</span>
+    <span class="status-badge active">LIVE DATA</span>
   </header>
+
+  @if (errorMessage()) {
+    <div class="lm-alert error" style="margin-bottom: 16px" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
 
   <section class="summary-grid" aria-label="Portfolio summary">
     <article class="summary-card portfolio-card">
       <span>Principal across active loans</span>
-      <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
-      <small>{{ loans.length }} sample loans</small>
+      <strong>{{ loading() ? 'Loading...' : (totalPrincipal() | currency:'INR':'symbol':'1.0-0') }}</strong>
+      <small>{{ loans().length }} recorded loan(s)</small>
       <span class="card-icon" aria-hidden="true">₹</span>
     </article>
     <article class="summary-card">
       <span>Loans on track</span>
-      <strong>{{ onTrackCount }}</strong>
-      <small>Payments progressing as expected</small>
+      <strong>{{ onTrackCount() }}</strong>
+      <small>Upcoming, paid, or settled</small>
       <span class="card-icon green" aria-hidden="true">✓</span>
     </article>
     <article class="summary-card">
       <span>Due soon</span>
-      <strong>{{ dueSoonCount }}</strong>
-      <small>Keep an eye on upcoming payments</small>
+      <strong>{{ dueSoonCount() }}</strong>
+      <small>Due within 5 days or today</small>
       <span class="card-icon amber" aria-hidden="true">◷</span>
     </article>
     <article class="summary-card">
       <span>Overdue</span>
-      <strong>{{ overdueCount }}</strong>
+      <strong>{{ overdueCount() }}</strong>
       <small>Follow up with the borrower</small>
       <span class="card-icon red" aria-hidden="true">!</span>
     </article>
@@ -41,12 +47,12 @@
       <div class="panel-heading">
         <div>
           <h2 id="status-heading">Repayment health</h2>
-          <p>Current status across the sample portfolio.</p>
+          <p>Current status across your live loan portfolio.</p>
         </div>
         <div class="donut-wrap" aria-hidden="true">
           <svg class="donut-ring" viewBox="0 0 42 42">
             <circle class="donut-bg" cx="21" cy="21" r="15.9155"></circle>
-            @for (seg of donutSegments; track seg.className; let i = $index) {
+            @for (seg of donutSegments(); track seg.className; let i = $index) {
               <circle
                 class="donut-seg"
                 [ngClass]="seg.className"
@@ -60,29 +66,32 @@
               ></circle>
             }
           </svg>
-          <span class="donut-value">{{ loans.length }}</span>
+          <span class="donut-value">{{ loans().length }}</span>
         </div>
       </div>
       <div class="status-list">
-        @for (status of statusBreakdown; track status.className; let i = $index) {
+        @for (status of statusBreakdown(); track status.className; let i = $index) {
           <div class="status-row" [style.--row-index]="i">
             <span class="status-dot" [ngClass]="status.className"></span>
             <span>{{ status.label }}</span>
             <strong>{{ status.count }}</strong>
             <div class="bar-track">
-              <span [ngClass]="status.className" [style.width.%]="loans.length ? status.count / loans.length * 100 : 0"></span>
+              <span
+                [ngClass]="status.className"
+                [style.width.%]="loans().length ? (status.count / loans().length) * 100 : 0"
+              ></span>
             </div>
-            <small>{{ loans.length ? (status.count / loans.length * 100 | number:'1.0-0') : 0 }}%</small>
+            <small>{{ loans().length ? ((status.count / loans().length) * 100 | number:'1.0-0') : 0 }}%</small>
           </div>
         }
       </div>
       <div class="progress-summary">
         <div class="progress-heading">
-          <span>Average repayment progress</span>
-          <strong>{{ averageProgress }}%</strong>
+          <span>Average principal repayment progress</span>
+          <strong>{{ averageProgress() }}%</strong>
         </div>
         <div class="bar-track average-track">
-          <span [style.width.%]="averageProgress"></span>
+          <span [style.width.%]="averageProgress()"></span>
         </div>
       </div>
     </section>
@@ -91,27 +100,32 @@
       <div class="panel-heading">
         <div>
           <h2 id="follow-up-heading">Needs attention</h2>
-          <p>Loans that may need a follow-up.</p>
+          <p>Loans that are due soon or overdue.</p>
         </div>
         <a routerLink="/active-loans">View loans</a>
       </div>
-      <ng-container *ngIf="overdueCount + dueSoonCount; else noFollowUps">
-        <ng-container *ngFor="let loan of loans">
-          <article class="follow-up-item" *ngIf="loan.status !== 'On track'">
-            <span class="borrower-avatar">{{ loan.initials }}</span>
+      @if (attentionLoans().length > 0) {
+        @for (item of attentionLoans(); track item.loan.id) {
+          <article class="follow-up-item">
+            <span class="borrower-avatar">{{ item.initials }}</span>
             <div class="borrower-info">
-              <strong>{{ loan.borrower }}</strong>
-              <small>{{ loan.status }} · {{ loan.nextDue }}</small>
+              <strong>{{ item.loan.customerName || item.loan.loanCode }}</strong>
+              <small>
+                {{ item.label }} · {{ item.loan.expectedDueDate || item.loan.nextDueDate || '—' }}
+              </small>
             </div>
-            <span class="loan-amount">{{ loan.principal | currency:'INR':'symbol':'1.0-0' }}</span>
+            <span class="loan-amount">
+              {{ (item.loan.totalOutstanding ?? item.loan.totalPayable) | currency:'INR':'symbol':'1.0-0' }}
+            </span>
           </article>
-        </ng-container>
-      </ng-container>
-      <ng-template #noFollowUps>
-        <p class="empty-state">All sample loans are on track.</p>
-      </ng-template>
+        }
+      } @else {
+        <p class="empty-state">
+          {{ loading() ? 'Loading live portfolio...' : 'All active loans are currently on track.' }}
+        </p>
+      }
     </section>
   </div>
 
-  <p class="data-note">This report is calculated from illustrative sample loans. It is not a statement of persisted or verified financial records.</p>
+  <p class="data-note">Calculated directly from persisted customer loans and verified repayment records.</p>
 </div>

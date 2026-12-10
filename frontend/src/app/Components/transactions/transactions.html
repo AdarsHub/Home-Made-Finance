@@ -1,105 +1,156 @@
-<div class="transactions-page">
-  <header class="page-header">
+<div class="lm-page transactions-page">
+  <header class="lm-header">
     <div>
       <a class="back-link" routerLink="/dashboard">← Dashboard</a>
-      <p class="eyebrow">MONEY MOVEMENT</p>
+      <p class="eyebrow">IMMUTABLE LEDGER</p>
       <h1>Transactions</h1>
-      <p class="page-description">Review loan disbursements and repayment activity.</p>
+      <p class="page-description">Date-wise disbursements, repayments, allocations, and admin adjustments.</p>
     </div>
-    <a class="header-button" routerLink="/new-loan">+ New loan</a>
+    <div class="lm-actions">
+      <a mat-stroked-button routerLink="/collect-payment">Collect Payment</a>
+      <a mat-flat-button color="primary" routerLink="/new-loan">+ New Loan</a>
+    </div>
   </header>
 
-  <section class="summary-grid" aria-label="Transaction summary">
-    <article class="summary-card">
-      <span>Total transactions</span>
-      <strong>{{ transactions.length }}</strong>
-      <small>Sample activity</small>
+  @if (errorMessage()) {
+    <div class="lm-alert error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="lm-kpi-grid" aria-label="Transaction summary">
+    <article class="lm-kpi-card">
+      <span>Total Entries</span>
+      <strong>{{ transactions().length }}</strong>
+      <small>Immutable audit records</small>
     </article>
-    <article class="summary-card credit-card">
-      <span>Collected</span>
-      <strong>{{ totalCollected | currency:'INR':'symbol':'1.0-0' }}</strong>
-      <small>Completed repayments</small>
+    <article class="lm-kpi-card">
+      <span>Total Collected</span>
+      <strong>{{ formatCurrency(totalCollected()) }}</strong>
+      <small>Repayments recorded</small>
     </article>
-    <article class="summary-card debit-card">
-      <span>Disbursed</span>
-      <strong>{{ totalDisbursed | currency:'INR':'symbol':'1.0-0' }}</strong>
-      <small>Completed loan releases</small>
+    <article class="lm-kpi-card">
+      <span>Total Disbursed</span>
+      <strong>{{ formatCurrency(totalDisbursed()) }}</strong>
+      <small>Loans issued</small>
     </article>
-    <article class="summary-card pending-card">
-      <span>Pending</span>
-      <strong>{{ pendingCount }}</strong>
-      <small>Awaiting confirmation</small>
+    <article class="lm-kpi-card">
+      <span>Admin Adjustments</span>
+      <strong>{{ adjustedCount() }}</strong>
+      <small>With reason logged</small>
     </article>
   </section>
 
-  <section class="panel transactions-panel" aria-labelledby="transactions-heading">
-    <div class="panel-heading">
-      <div>
-        <h2 id="transactions-heading">Recent activity</h2>
-        <p>Search by borrower, activity, or reference number.</p>
+  @if (selectedReceipt(); as r) {
+    <mat-card appearance="outlined" class="receipt-card">
+      <div class="lm-header">
+        <div>
+          <p class="eyebrow">PAYMENT RECEIPT</p>
+          <h2>{{ r.receiptNumber }} ({{ r.loanCode }})</h2>
+        </div>
+        <button mat-stroked-button type="button" (click)="selectedReceipt.set(null)">Close</button>
       </div>
-      <span class="demo-label">DEMO DATA</span>
-    </div>
+      <div class="lm-preview-row"><span>Customer</span><strong>{{ r.customerName }}</strong></div>
+      <div class="lm-preview-row"><span>Date</span><strong>{{ r.paymentDate }}</strong></div>
+      <div class="lm-preview-row"><span>Amount</span><strong>{{ formatCurrency(r.amountPaid) }}</strong></div>
+      <div class="lm-preview-row"><span>Calculated / Final Interest</span><strong>{{ formatCurrency(r.calculatedInterest) }} / {{ formatCurrency(r.finalInterestPayable) }}</strong></div>
+      <div class="lm-preview-row"><span>Interest / Principal Allocated</span><strong>{{ formatCurrency(r.interestAllocated) }} / {{ formatCurrency(r.principalAllocated) }}</strong></div>
+      <div class="lm-preview-row"><span>Admin</span><strong>{{ r.adminName }} ({{ r.adminEmail }})</strong></div>
+      @if (r.adjustmentReason) {
+        <div class="lm-preview-row"><span>Adjustment Reason</span><strong>{{ r.adjustmentReason }}</strong></div>
+      }
+    </mat-card>
+  }
 
-    <div class="filters">
-      <label class="search-field">
-        <span class="visually-hidden">Search transactions</span>
-        <input
-          type="search"
-          name="transactionSearch"
-          maxlength="80"
-          placeholder="Search transactions"
-          [(ngModel)]="searchTerm"
-        />
-      </label>
-      <label>
-        <span class="visually-hidden">Filter by transaction status</span>
-        <select name="transactionStatus" [(ngModel)]="statusFilter">
-          <option>All statuses</option>
-          <option>Completed</option>
-          <option>Pending</option>
-        </select>
-      </label>
-    </div>
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>Search receipt #, Loan ID, customer, or reason</mat-label>
+          <input
+            matInput
+            name="txSearch"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+        </mat-form-field>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Reference</th>
-            <th scope="col">Borrower</th>
-            <th scope="col">Activity</th>
-            <th scope="col">Date</th>
-            <th scope="col">Amount</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let transaction of filteredTransactions">
-            <td class="reference">{{ transaction.reference }}</td>
-            <td class="borrower">{{ transaction.borrower }}</td>
-            <td>
-              <span class="activity-icon" [ngClass]="transaction.direction.toLowerCase()">
-                {{ transaction.direction === 'Credit' ? '↓' : '↑' }}
-              </span>
-              {{ transaction.type }}
-            </td>
-            <td>{{ transaction.date }}</td>
-            <td [ngClass]="transaction.direction.toLowerCase()">
-              {{ transaction.direction === 'Credit' ? '+' : '−' }}{{ transaction.amount | currency:'INR':'symbol':'1.0-0' }}
-            </td>
-            <td>
-              <span class="status-pill" [ngClass]="transaction.status.toLowerCase()">
-                {{ transaction.status }}
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p *ngIf="filteredTransactions.length === 0" class="empty-state" role="status">
-        No transactions match those filters.
-      </p>
-    </div>
-    <p class="data-note">These transactions are illustrative sample data and are not saved to a ledger.</p>
-  </section>
+        <mat-form-field appearance="outline">
+          <mat-label>Type</mat-label>
+          <mat-select name="txType" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+            <mat-option value="all">All types</mat-option>
+            <mat-option value="repayment">Repayment</mat-option>
+            <mat-option value="disbursement">Disbursement</mat-option>
+            <mat-option value="renewal">Renewal</mat-option>
+            <mat-option value="capitalization">Capitalization</mat-option>
+            <mat-option value="adjustment">Adjustment</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>From Date</mat-label>
+          <input matInput type="date" name="fromDate" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>To Date</mat-label>
+          <input matInput type="date" name="toDate" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" />
+        </mat-form-field>
+      </div>
+
+      <div class="lm-table-wrap">
+        <table class="lm-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Receipt #</th>
+              <th>Loan ID</th>
+              <th>Customer</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Allocation</th>
+              <th>Admin / Reason</th>
+              <th>Attachments / Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tx of filteredTransactions(); track tx.id) {
+              <tr>
+                <td>{{ tx.paymentDate }}</td>
+                <td><strong>{{ tx.receiptNumber }}</strong></td>
+                <td><a [routerLink]="['/loans', tx.loanId]">{{ tx.loanCode }}</a></td>
+                <td>{{ tx.customerName }}</td>
+                <td>
+                  <span class="status-badge active">{{ tx.type }}</span>
+                  <div class="muted">{{ tx.paymentMethod || 'cash' }}</div>
+                </td>
+                <td><strong>{{ formatCurrency(tx.amountPaid) }}</strong></td>
+                <td>Int: {{ formatCurrency(tx.interestAllocated) }} · Prin: {{ formatCurrency(tx.principalAllocated) }}</td>
+                <td>
+                  <div>{{ tx.adminName }}</div>
+                  @if (tx.adjustmentReason) {
+                    <div class="muted">{{ tx.adjustmentReason }}</div>
+                  }
+                </td>
+                <td>
+                  <div class="lm-actions">
+                    <button mat-stroked-button type="button" (click)="selectedReceipt.set(tx)">View</button>
+                    @if (tx.paymentPhoto || tx.transactionProof) {
+                      <button mat-stroked-button color="primary" type="button" (click)="openAttachments(tx)">
+                        Photos
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="empty-cell">
+                  {{ loading() ? 'Loading transactions...' : 'No transactions found.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-card-content>
+  </mat-card>
 </div>

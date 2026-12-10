@@ -1,154 +1,111 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgForm } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { NewLoan } from './new-loan';
 
 describe('NewLoan', () => {
   let component: NewLoan;
   let fixture: ComponentFixture<NewLoan>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [NewLoan],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
+    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(NewLoan);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    httpMock.expectOne('http://localhost:3000/api/customers').flush({ count: 0, customers: [] });
   });
 
-  it('calculates the simple-interest repayment estimate', () => {
-    expect(component.estimatedInterest).toBe(6000);
-    expect(component.totalRepayment).toBe(56000);
-    expect(component.monthlyPayment).toBeCloseTo(9333.33, 2);
+  afterEach(() => {
+    httpMock.verify();
   });
 
-  it('allows a valid loan preview without profile or identity documents', () => {
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    const fill = (name: string, value: string) => {
-      const field = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-        `[name="${name}"]`,
-      )!;
-      field.value = value;
-      field.dispatchEvent(new Event('input'));
-    };
+  it('computes live Case 1 monthly and Case 2 daily period previews', () => {
+    component.principal.set(10000);
+    component.method.set('monthly');
+    component.ratePercent.set(2);
+    component.startDate.set('2026-01-10');
+    component.expectedRecoveryDate.set('2026-03-10');
 
-    fill('borrowerName', 'Test Borrower');
-    fill('borrowerPhone', '9876543210');
-    fill('alternatePhone', '9876543211');
-    fill('email', 'borrower@example.com');
-    fill('address', '123 Test Street');
-    const agreement = form.querySelector<HTMLInputElement>('[name="loanTermsAgreed"]')!;
-    agreement.checked = true;
-    agreement.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
+    expect(component.preview().monthlyInterest).toBe(200);
+    expect(component.preview().accumulatedInterest).toBe(400);
+    expect(component.preview().finalPayable).toBe(10400);
 
-    expect(component.previewReady()).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('This demo does not save loan records.');
+    component.principal.set(20000);
+    component.onMethodChange('daily_period');
+    component.periodDays.set(6);
+    component.periodAmount.set(1000);
+    component.startDate.set('2026-05-01');
+    component.expectedRecoveryDate.set('2026-05-08'); // 7 days
+
+    expect(component.preview().dailyInterest).toBe(166.67);
+    expect(component.preview().accumulatedInterest).toBe(1166.67);
   });
 
-  it('keeps borrower details and terms agreement required while making document uploads optional', () => {
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    const requiredFields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-      '[name="borrowerName"], [name="borrowerPhone"], [name="alternatePhone"], [name="email"], [name="address"]',
-    );
-    const requiredUploads = form.querySelectorAll<HTMLInputElement>('input[type="file"]');
-    const agreement = form.querySelector<HTMLInputElement>('[name="loanTermsAgreed"]');
-
-    expect(requiredFields.length).toBe(5);
-    expect(Array.from(requiredFields).every((field) => field.required)).toBe(true);
-    expect(requiredUploads.length).toBe(3);
-    expect(Array.from(requiredUploads).every((field) => !field.required)).toBe(true);
-    expect(agreement?.type).toBe('checkbox');
-    expect(agreement?.required).toBe(true);
-    expect(form.querySelector('[name="notes"]')).toBeNull();
-  });
-
-  it('does not allow a preview until the loan terms are agreed to', () => {
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    const fill = (name: string, value: string) => {
-      const field = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-        `[name="${name}"]`,
-      )!;
-      field.value = value;
-      field.dispatchEvent(new Event('input'));
-    };
-
-    fill('borrowerName', 'Test Borrower');
-    fill('borrowerPhone', '9876543210');
-    fill('alternatePhone', '9876543211');
-    fill('email', 'borrower@example.com');
-    fill('address', '123 Test Street');
-    form.dispatchEvent(new Event('submit'));
+  it('shows projected high-risk warning without blocking loan creation', () => {
+    component.customers.set([
+      {
+        id: 'c1',
+        customerCode: 'CUST-1',
+        name: 'High Risk Cust',
+        phone: '9876543210',
+        address: 'Hyd',
+        createdAt: '',
+        summary: {
+          totalLoans: 1,
+          activeLoansCount: 1,
+          overdueLoansCount: 0,
+          closedLoansCount: 0,
+          totalPrincipalBorrowed: 140000,
+          totalOutstandingPrincipal: 140000,
+          totalInterestOutstanding: 0,
+          totalPaid: 0,
+          totalCurrentPayable: 140000,
+        },
+        risk: {
+          riskLevel: 'warning',
+          activeLoanCount: 1,
+          totalActiveOutstandingPrincipal: 140000,
+          totalActiveOutstandingPrincipalPaise: 14000000,
+          threshold: 150000,
+          excessAmount: 0,
+          bannerMessage: 'WARNING',
+        },
+      },
+    ]);
+    component.customerId.set('c1');
+    component.principal.set(25000);
     fixture.detectChanges();
 
-    expect(component.previewReady()).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Sample terms for this demo only');
-  });
+    expect(component.projectedRiskLevel()).toBe('high_risk');
+    expect(fixture.nativeElement.textContent).toContain('HIGH RISK – CUSTOMER EXCEEDED ₹1,50,000 LIMIT');
 
-  it('calculates interest using the selected rate frequency', () => {
-    component.startDate = '2026-01-01';
-    component.rateFrequency = 'weekly';
-    expect(component.termDays).toBe(181);
-    expect(component.interestPeriods).toBeCloseTo(181 / 7);
-    expect(component.estimatedInterest).toBeCloseTo((50000 * 0.02 * 181) / 7);
+    const fakeForm = { control: { markAllAsTouched: () => {} } } as unknown as NgForm;
+    component.createLoan(fakeForm);
 
-    component.rateFrequency = 'daily';
-    expect(component.interestPeriods).toBe(181);
-    expect(component.estimatedInterest).toBe(181000);
-
-    component.rateFrequency = 'monthly';
-    expect(component.interestPeriods).toBe(6);
-    expect(component.estimatedInterest).toBe(6000);
-  });
-
-  it('clamps a month-end start date to the last day of the target month', () => {
-    component.startDate = '2026-01-31';
-    component.termMonths = 1;
-    expect(component.termDays).toBe(28);
-  });
-
-  it('returns zero interest periods for an invalid start date', () => {
-    component.startDate = 'invalid';
-    component.rateFrequency = 'daily';
-    expect(component.interestPeriods).toBe(0);
-    expect(component.estimatedInterest).toBe(0);
-  });
-
-  it('accepts allowed PAN documents and rejects unsupported file types', () => {
-    const panInput = fixture.nativeElement.querySelector(
-      '[aria-label="Upload PAN card"]',
-    ) as HTMLInputElement;
-    const validFile = new File(['demo'], 'pan-card.pdf', { type: 'application/pdf' });
-    Object.defineProperty(panInput, 'files', { configurable: true, value: [validFile] });
-    panInput.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    expect(component.panCardFile).toBe(validFile);
-    expect(component.panCardFileName()).toBe('pan-card.pdf');
-
-    const invalidFile = new File(['demo'], 'pan-card.txt', { type: 'text/plain' });
-    Object.defineProperty(panInput, 'files', { configurable: true, value: [invalidFile] });
-    panInput.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    expect(component.panCardFile).toBe(validFile);
-    expect(component.panCardFileError()).toContain('supported document file type');
-  });
-
-  it('shows inline validation messages when invalid loan fields are submitted', () => {
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    const phone = form.querySelector<HTMLInputElement>('[name="borrowerPhone"]')!;
-    phone.value = '123';
-    phone.dispatchEvent(new Event('input'));
-    phone.dispatchEvent(new Event('blur'));
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-
-    expect(component.previewReady()).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Borrower name is required.');
-    expect(fixture.nativeElement.textContent).toContain('Enter a valid 10–15 digit phone number.');
+    const postReq = httpMock.expectOne('http://localhost:3000/api/loans');
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body.principal).toBe(25000);
+    postReq.flush({
+      message: 'Loan created successfully.',
+      dueEntriesCount: 1,
+      risk: {
+        riskLevel: 'high_risk',
+        activeLoanCount: 2,
+        totalActiveOutstandingPrincipal: 165000,
+        totalActiveOutstandingPrincipalPaise: 16500000,
+        threshold: 150000,
+        excessAmount: 15000,
+        bannerMessage: 'HIGH RISK – CUSTOMER EXCEEDED ₹1,50,000 LIMIT',
+      },
+      loan: { id: 'l2', loanCode: 'LN-2026-0002' },
+    });
   });
 });

@@ -17,18 +17,30 @@ describe('InterestCalculator', () => {
     fixture.detectChanges();
   });
 
-  it('calculates simple interest and repayment estimates', () => {
-    expect(component.estimatedInterest).toBe(6000);
-    expect(component.totalRepayment).toBe(56000);
-    expect(component.estimatedMonthlyPayment).toBeCloseTo(9333.33, 2);
-  });
+  it('calculates monthly, daily period, custom, and interest-free cases', () => {
+    component.principal.set(10000);
+    component.method.set('monthly');
+    component.ratePercent.set(2);
+    component.startDate.set('2026-01-10');
+    component.asOfDate.set('2026-03-10');
+    expect(component.preview().accumulatedInterest).toBe(400);
+    expect(component.preview().expectedTotalPayable).toBe(10400);
 
-  it('uses the actual calendar term for daily and weekly rates', () => {
-    component.startDate = '2026-01-01';
-    component.rateFrequency = 'daily';
-    expect(component.interestPeriods).toBe(181);
+    component.principal.set(20000);
+    component.method.set('daily_period');
+    component.periodDays.set(6);
+    component.periodAmount.set(1000);
+    component.startDate.set('2026-05-01');
+    component.asOfDate.set('2026-05-07');
+    expect(component.preview().accumulatedInterest).toBe(1000);
 
-    component.rateFrequency = 'weekly';
-    expect(component.interestPeriods).toBeCloseTo(181 / 7);
+    component.method.set('custom');
+    component.customRule.set('per_day');
+    component.customAmount.set(100);
+    component.asOfDate.set('2026-05-11');
+    expect(component.preview().accumulatedInterest).toBe(1000);
+
+    component.method.set('interest_free');
+    expect(component.preview().accumulatedInterest).toBe(0);
   });
 });

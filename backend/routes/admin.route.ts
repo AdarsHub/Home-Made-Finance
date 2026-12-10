@@ -1,14 +1,17 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import mongoose from 'mongoose';
 import { Admin, IAdmin } from '../models/admin.model';
 import { AuthenticatedRequest, requireAdmin } from '../middleware/auth.middleware';
 import {
   hashPassword,
+  isSha256Hex,
   isValidEmail,
   isValidPhone,
   normalizeEmail,
   normalizePhone,
+  sha256Hex,
   signAuthToken,
-  timingSafeMatchText,
+  timingSafeMatchHex,
   validateStrongPassword,
   verifyPassword,
 } from '../utils/auth.util';
@@ -26,15 +29,57 @@ function formatAdmin(admin: IAdmin) {
   };
 }
 
+async function ensureSparsePhoneIndex(): Promise<void> {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return;
+    }
+    const indexes = await Admin.collection.indexes();
+    const phoneIndex = indexes.find((idx) => idx.name === 'phone_1');
+    if (phoneIndex && !phoneIndex.sparse) {
+      await Admin.collection.dropIndex('phone_1');
+      await Admin.syncIndexes();
+      console.log('[Admin] Recreated phone_1 index as sparse.');
+    }
+  } catch {
+    // Collection may not exist yet; ignore safely
+  }
+}
+
+mongoose.connection.once('open', () => {
+  void ensureSparsePhoneIndex();
+});
+
+async function listAdmins(_req: express.Request, res: express.Response) {
+  try {
+    const admins = await Admin.find().sort({ createdAt: -1 });
+    const formatted = admins.map(formatAdmin);
+    console.log('[GET /api/admin] Admins in DB:', formatted);
+    return res.status(200).json({ count: formatted.length, admins: formatted });
+  } catch (err: any) {
+    return res.status(500).json({ message: err.message || 'Failed to fetch admins.' });
+  }
+}
+
+// GET /api/admin and GET /api/admin/list (Admin-only)
+router.get('/', requireAdmin, listAdmins);
+router.get('/list', requireAdmin, listAdmins);
+
 // POST /api/admin/register
 router.post('/register', async (req, res) => {
   try {
-    const adminPassword =
+    const rawAdminPassword =
       typeof req.body?.adminPassword === 'string' ? req.body.adminPassword : '';
+    const adminPasswordHashInput =
+      typeof req.body?.adminPasswordHash === 'string'
+        ? req.body.adminPasswordHash.trim().toLowerCase()
+        : '';
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     const email = typeof req.body?.email === 'string' ? normalizeEmail(req.body.email) : '';
     const rawPhone = typeof req.body?.phone === 'string' ? normalizePhone(req.body.phone) : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const rawPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    const passwordHashInput =
+      typeof req.body?.passwordHash === 'string' ? req.body.passwordHash.trim().toLowerCase() : '';
 
     const expectedMasterPassword = process.env.ADMIN_MASTER_PASSWORD;
     if (!expectedMasterPassword) {
@@ -43,7 +88,16 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (!adminPassword || !timingSafeMatchText(adminPassword, expectedMasterPassword)) {
+    const submittedAdminHash = adminPasswordHashInput
+      ? adminPasswordHashInput
+      : rawAdminPassword
+        ? sha256Hex(rawAdminPassword)
+        : '';
+
+    if (
+      !isSha256Hex(submittedAdminHash) ||
+      !timingSafeMatchHex(submittedAdminHash, sha256Hex(expectedMasterPassword))
+    ) {
       return res.status(401).json({ message: 'Incorrect password.' });
     }
 
@@ -57,9 +111,18 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Valid mobile number is required (10-15 digits).' });
     }
 
-    const passwordCheck = validateStrongPassword(password);
-    if (!passwordCheck.valid) {
-      return res.status(400).json({ message: passwordCheck.message });
+    let credentialDigest = '';
+    if (passwordHashInput) {
+      if (!isSha256Hex(passwordHashInput)) {
+        return res.status(400).json({ message: 'Invalid password hash format.' });
+      }
+      credentialDigest = passwordHashInput;
+    } else {
+      const passwordCheck = validateStrongPassword(rawPassword);
+      if (!passwordCheck.valid) {
+        return res.status(400).json({ message: passwordCheck.message });
+      }
+      credentialDigest = sha256Hex(rawPassword);
     }
 
     const duplicateFilter = rawPhone ? { $or: [{ email }, { phone: rawPhone }] } : { email };
@@ -70,13 +133,28 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    const admin = await Admin.create({
-      name,
-      email,
-      ...(rawPhone ? { phone: rawPhone } : {}),
-      passwordHash: hashPassword(password),
-      role: 'admin',
-    });
+    let admin: IAdmin;
+    try {
+      admin = await Admin.create({
+        name,
+        email,
+        ...(rawPhone ? { phone: rawPhone } : {}),
+        passwordHash: hashPassword(credentialDigest),
+        role: 'admin',
+      });
+    } catch (createErr: any) {
+      if (createErr?.code === 11000 && createErr?.keyPattern?.phone && !rawPhone) {
+        await ensureSparsePhoneIndex();
+        admin = await Admin.create({
+          name,
+          email,
+          passwordHash: hashPassword(credentialDigest),
+          role: 'admin',
+        });
+      } else {
+        throw createErr;
+      }
+    }
 
     const token = signAuthToken({
       sub: admin._id.toString(),
@@ -88,6 +166,7 @@ router.post('/register', async (req, res) => {
       message: 'Admin created successfully.',
       isAdmin: true,
       token,
+      access_token: token,
       admin: formatAdmin(admin),
     });
   } catch (err: any) {
@@ -103,7 +182,9 @@ router.post('/register', async (req, res) => {
 // POST /api/admin/login
 router.post('/login', async (req, res) => {
   try {
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const rawPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    const passwordHashInput =
+      typeof req.body?.passwordHash === 'string' ? req.body.passwordHash.trim().toLowerCase() : '';
     const rawIdentifier =
       typeof req.body?.identifier === 'string' ? req.body.identifier.trim() : '';
     const rawEmail =
@@ -119,16 +200,26 @@ router.post('/login', async (req, res) => {
           ? normalizePhone(rawIdentifier)
           : '';
 
-    if (!password || (!rawEmail && !rawPhone)) {
+    const credentialDigest = passwordHashInput
+      ? passwordHashInput
+      : rawPassword
+        ? sha256Hex(rawPassword)
+        : '';
+
+    if (!credentialDigest || (!rawEmail && !rawPhone)) {
       return res
         .status(400)
         .json({ message: 'Email or mobile number and password are required.' });
     }
 
+    if (passwordHashInput && !isSha256Hex(passwordHashInput)) {
+      return res.status(400).json({ message: 'Invalid password hash format.' });
+    }
+
     const query = rawEmail ? { email: rawEmail } : { phone: rawPhone };
     const admin = await Admin.findOne(query).select('+passwordHash');
 
-    if (!admin || !verifyPassword(password, admin.passwordHash)) {
+    if (!admin || !verifyPassword(credentialDigest, admin.passwordHash)) {
       return res.status(401).json({ message: 'Incorrect password or invalid credentials.' });
     }
 
@@ -142,6 +233,7 @@ router.post('/login', async (req, res) => {
       message: 'Admin login successful.',
       isAdmin: true,
       token,
+      access_token: token,
       admin: formatAdmin(admin),
     });
   } catch (err: any) {
@@ -152,6 +244,9 @@ router.post('/login', async (req, res) => {
 // GET /api/admin/me
 router.get('/me', requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ message: 'Database is not connected yet.' });
+    }
     const admin = await Admin.findById(req.admin!.sub);
     if (!admin) {
       return res.status(404).json({ message: 'Admin not found.' });

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AdminAuthComponent } from './admin-auth';
+import { sha256Hex, sha256HexFallback } from '../utils/hash.util';
 
 describe('AdminAuthComponent', () => {
   let httpMock: HttpTestingController;
@@ -18,6 +19,13 @@ describe('AdminAuthComponent', () => {
   afterEach(() => {
     httpMock.verify();
     localStorage.clear();
+  });
+
+  it('produces matching SHA-256 digests in WebCrypto and fallback', async () => {
+    const webDigest = await sha256Hex('Adarsh@2002');
+    const fallbackDigest = sha256HexFallback('Adarsh@2002');
+    expect(webDigest).toBe(fallbackDigest);
+    expect(webDigest).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it('blocks weak passwords on the frontend before calling register', () => {
@@ -58,10 +66,13 @@ describe('AdminAuthComponent', () => {
     httpMock.expectNone('http://localhost:3000/api/admin/login');
   });
 
-  it('creates an admin with adminPassword + strong password, logs in, and checks /me', () => {
+  it('hashes credentials on register/login, logs admins via GET /api/admin, and checks /me', async () => {
     const fixture = TestBed.createComponent(AdminAuthComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
+
+    const expectedAdminHash = await sha256Hex('Adarsh@2002');
+    const expectedPassHash = await sha256Hex('StrongPass@1');
 
     component.adminPassword = 'Adarsh@2002';
     component.name = 'Adarsh';
@@ -73,11 +84,14 @@ describe('AdminAuthComponent', () => {
     const regReq = httpMock.expectOne('http://localhost:3000/api/admin/register');
     expect(regReq.request.method).toBe('POST');
     expect(regReq.request.body).toEqual({
-      adminPassword: 'Adarsh@2002',
+      adminPasswordHash: expectedAdminHash,
       name: 'Adarsh',
       email: 'adarsh@example.com',
-      password: 'StrongPass@1',
+      passwordHash: expectedPassHash,
     });
+    expect(JSON.stringify(regReq.request.body)).not.toContain('Adarsh@2002');
+    expect(JSON.stringify(regReq.request.body)).not.toContain('StrongPass@1');
+
     regReq.flush({
       message: 'Admin created successfully.',
       isAdmin: true,
@@ -95,6 +109,24 @@ describe('AdminAuthComponent', () => {
     expect(localStorage.getItem('hmf_admin_token')).toBe('jwt-token-1');
     expect(component.currentAdmin()?.email).toBe('adarsh@example.com');
 
+    component.onLogAdmins();
+    const listReq = httpMock.expectOne('http://localhost:3000/api/admin');
+    expect(listReq.request.method).toBe('GET');
+    listReq.flush({
+      count: 1,
+      admins: [
+        {
+          id: 'admin-1',
+          name: 'Adarsh',
+          email: 'adarsh@example.com',
+          role: 'admin',
+          createdAt: '2026-12-08T09:00:00.000Z',
+        },
+      ],
+    });
+    fixture.detectChanges();
+    expect(component.statusMessage()).toContain('Logged 1 admin(s)');
+
     component.onLogout();
     component.switchMode('login');
     component.loginIdentifier = 'adarsh@example.com';
@@ -105,8 +137,10 @@ describe('AdminAuthComponent', () => {
     expect(loginReq.request.method).toBe('POST');
     expect(loginReq.request.body).toEqual({
       identifier: 'adarsh@example.com',
-      password: 'StrongPass@1',
+      passwordHash: expectedPassHash,
     });
+    expect(JSON.stringify(loginReq.request.body)).not.toContain('StrongPass@1');
+
     loginReq.flush({
       message: 'Admin login successful.',
       isAdmin: true,

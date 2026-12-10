@@ -7,11 +7,13 @@ export interface AuthenticatedRequest extends Request {
 
 export function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  const match = typeof authHeader === 'string' ? /^Bearer\s+(.+)$/i.exec(authHeader.trim()) : null;
+  const token = match?.[1]?.trim() ?? '';
+
+  if (!token || token === 'null' || token === 'undefined') {
     return res.status(401).json({ message: 'Authorization token required' });
   }
 
-  const token = authHeader.slice('Bearer '.length).trim();
   const payload = verifyAuthToken(token);
   if (!payload || payload.role !== 'admin') {
     return res.status(401).json({ message: 'Invalid or expired admin token' });
