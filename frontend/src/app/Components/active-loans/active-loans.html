@@ -1,130 +1,201 @@
-<div class="active-loans-page">
-  <header class="page-header">
+<div class="lm-page active-loans-page">
+  <header class="lm-header">
     <div>
       <a class="back-link" routerLink="/dashboard">← Dashboard</a>
       <p class="eyebrow">LOAN MANAGEMENT</p>
       <h1>Active Loans</h1>
-      <p class="page-description">Review borrowers, repayment progress, and upcoming payments.</p>
+      <p class="page-description">
+        Live interest tracking, dynamic due-date alerts, interest payments, and capitalization history.
+      </p>
     </div>
-    <a class="new-loan-button" routerLink="/new-loan">+ New loan</a>
+    <div class="lm-actions">
+      <a mat-stroked-button routerLink="/collect-payment">Collect Payment</a>
+      <a mat-flat-button color="primary" routerLink="/new-loan">+ New Loan</a>
+    </div>
   </header>
 
-  <section class="summary-grid" aria-label="Active loan summary">
-    <article class="summary-card">
-      <span class="summary-label">Active accounts</span>
-      <strong>{{ activeLoans.length }}</strong>
-      <span class="summary-caption">Currently being tracked</span>
+  @if (errorMessage()) {
+    <div class="lm-alert error" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (actionMessage()) {
+    <div class="lm-alert success" role="status">{{ actionMessage() }}</div>
+  }
+
+  <section class="lm-kpi-grid" aria-label="Active loan summary">
+    <article class="lm-kpi-card">
+      <span>Total Loans</span>
+      <strong>{{ loans().length }}</strong>
+      <small>Across all customers</small>
     </article>
-    <article class="summary-card">
-      <span class="summary-label">Principal lent</span>
-      <strong>{{ totalPrincipal | currency:'INR':'symbol':'1.0-0' }}</strong>
-      <span class="summary-caption">Across all active loans</span>
+    <article class="lm-kpi-card">
+      <span>Active Outstanding Principal</span>
+      <strong>{{ formatCurrency(totalOutstandingPrincipal()) }}</strong>
+      <small>Remaining principal</small>
     </article>
-    <article class="summary-card due-card">
-      <span class="summary-label">Due soon</span>
-      <strong>{{ dueSoonCount }}</strong>
-      <span class="summary-caption">Payment follow-ups needed</span>
+    <article class="lm-kpi-card">
+      <span>Active</span>
+      <strong>{{ activeCount() }}</strong>
+      <small>In progress</small>
     </article>
-    <article class="summary-card overdue-card">
-      <span class="summary-label">Overdue</span>
-      <strong>{{ overdueCount }}</strong>
-      <span class="summary-caption">Needs attention</span>
+    <article class="lm-kpi-card">
+      <span>Overdue</span>
+      <strong>{{ overdueCount() }}</strong>
+      <small>Past due date</small>
     </article>
   </section>
 
-  <section class="loans-panel" aria-labelledby="loans-heading">
-    <div class="panel-heading">
-      <div>
-        <h2 id="loans-heading">Loan portfolio</h2>
-        <p>Search and filter your active accounts.</p>
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>Search Loan ID, customer, phone, or purpose</mat-label>
+          <input
+            matInput
+            name="loanSearch"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Loan Status</mat-label>
+          <mat-select
+            name="loanStatus"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+          >
+            <mat-option value="all">All statuses</mat-option>
+            <mat-option value="active">Active</mat-option>
+            <mat-option value="overdue">Overdue</mat-option>
+            <mat-option value="closed">Closed</mat-option>
+          </mat-select>
+        </mat-form-field>
       </div>
-      <span class="demo-label">DEMO DATA</span>
-    </div>
 
-    <div class="filters">
-      <label class="search-field">
-        <span class="visually-hidden">Search borrowers or loan purpose</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m16 16 4 4" />
-        </svg>
-        <input
-          type="search"
-          name="loanSearch"
-          maxlength="80"
-          placeholder="Search borrower or purpose"
-          [(ngModel)]="searchTerm"
-        />
-      </label>
-      <label class="status-filter">
-        <span class="visually-hidden">Filter by loan status</span>
-        <select name="statusFilter" [(ngModel)]="statusFilter">
-          <option>All statuses</option>
-          <option>On track</option>
-          <option>Due soon</option>
-          <option>Overdue</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Borrower</th>
-            <th scope="col">Principal</th>
-            <th scope="col">Rate / month</th>
-            <th scope="col">Next due</th>
-            <th scope="col">Repayment progress</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (loan of filteredLoans; track loan.borrower; let i = $index) {
-            <tr [style.--row-index]="i">
-              <td>
-                <div class="borrower-cell">
-                  <span class="borrower-avatar" aria-hidden="true">{{ loan.initials }}</span>
-                  <span class="borrower-copy">
-                    <strong>{{ loan.borrower }}</strong>
-                    <small>{{ loan.purpose }}</small>
-                  </span>
-                </div>
-              </td>
-              <td class="principal">{{ loan.principal | currency:'INR':'symbol':'1.0-0' }}</td>
-              <td>{{ loan.rate }}%</td>
-              <td>{{ loan.nextDue }}</td>
-              <td>
-                <div
-                  class="progress-track"
-                  role="progressbar"
-                  [attr.aria-label]="'Repayment progress for ' + loan.borrower"
-                  [attr.aria-valuenow]="loan.progress"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                >
-                  <span
-                    [ngClass]="loan.status.toLowerCase().replace(' ', '-')"
-                    [style.width.%]="loan.progress"
-                  ></span>
-                </div>
-                <small class="progress-label">{{ loan.progress }}%</small>
-              </td>
-              <td>
-                <span class="status-pill" [ngClass]="loan.status.toLowerCase().replace(' ', '-')">
-                  {{ loan.status }}
-                </span>
-              </td>
+      <div class="lm-table-wrap lm-table-scroll">
+        <table class="lm-table">
+          <thead>
+            <tr>
+              <th>Customer Name</th>
+              <th>Loan ID</th>
+              <th>Principal Amount</th>
+              <th>Interest Type</th>
+              <th>Interest Amount</th>
+              <th>Outstanding Interest</th>
+              <th>Total Outstanding</th>
+              <th>Expected Interest Date</th>
+              <th>Days Remaining</th>
+              <th>Payment Status</th>
+              <th>Actions</th>
             </tr>
-          }
-        </tbody>
-      </table>
-
-      <div *ngIf="filteredLoans.length === 0" class="empty-state" role="status">
-        <strong>No matching loans</strong>
-        <span>Try a different borrower name or status filter.</span>
+          </thead>
+          <tbody>
+            @for (loan of filteredLoans(); track loan.id) {
+              @let due = dueInfo(loan);
+              <tr class="due-row" [class]="due.rowClass">
+                <td>
+                  <a class="cust-link" [routerLink]="['/customers', loan.customerId]">
+                    {{ loan.customerName }}
+                  </a>
+                  @if (loan.customerRisk) {
+                    <div>
+                      <span class="risk-pill" [class]="loan.customerRisk.riskLevel">
+                        {{
+                          loan.customerRisk.riskLevel === 'high_risk'
+                            ? 'High Risk'
+                            : loan.customerRisk.riskLevel === 'warning'
+                              ? 'Warning'
+                              : 'Normal'
+                        }}
+                      </span>
+                    </div>
+                  }
+                </td>
+                <td>
+                  <strong>
+                    <a [routerLink]="['/loans', loan.id]">{{ loan.loanCode }}</a>
+                  </strong>
+                  <div class="muted">{{ loan.startDate }}</div>
+                </td>
+                <td>
+                  <strong>{{ formatCurrency(loan.principal) }}</strong>
+                  <div class="muted">Bal: {{ formatCurrency(loan.outstandingPrincipal) }}</div>
+                </td>
+                <td>
+                  <div>{{ interestTypeLabel(loan) }}</div>
+                  <div class="muted">{{ loan.interestRuleLabel }}</div>
+                </td>
+                <td>{{ formatCurrency(interestAmountDisplay(loan)) }}</td>
+                <td>
+                  <strong>{{ formatCurrency(loan.outstandingInterest) }}</strong>
+                  @if ((loan.capitalizedInterest || 0) > 0) {
+                    <div class="muted">+{{ formatCurrency(loan.capitalizedInterest || 0) }} cap.</div>
+                  }
+                </td>
+                <td>
+                  <strong>{{ formatCurrency(loan.totalOutstanding ?? loan.totalPayable) }}</strong>
+                </td>
+                <td>{{ loan.expectedDueDate || loan.nextDueDate || 'Open-ended' }}</td>
+                <td>{{ daysLabel(loan) }}</td>
+                <td>
+                  <span class="due-pill" [class]="due.rowClass">{{ due.dueStatusLabel }}</span>
+                </td>
+                <td>
+                  <div class="lm-actions">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [matMenuTriggerFor]="loanActionsMenu"
+                    >
+                      Actions ▾
+                    </button>
+                    <mat-menu #loanActionsMenu="matMenu">
+                      <a mat-menu-item [routerLink]="['/loans', loan.id]">
+                        Open Loan Details Page
+                      </a>
+                      <button mat-menu-item type="button" (click)="openLoanDetails(loan, 'details')">
+                        Quick View Summary
+                      </button>
+                      @if (loan.status !== 'closed') {
+                        <a mat-menu-item [routerLink]="['/collect-payment', loan.id]">
+                          Collect Interest / Payment
+                        </a>
+                        <button mat-menu-item type="button" (click)="openMarkInterestPaid(loan)">
+                          Mark Interest Paid
+                        </button>
+                        @if (loan.renewalAllowed !== false) {
+                          <button mat-menu-item type="button" (click)="openRenewLoan(loan)">
+                            Renew Loan
+                          </button>
+                        }
+                        <button mat-menu-item type="button" (click)="openCapitalizeInterest(loan)">
+                          Add Interest to Outstanding
+                        </button>
+                        <button mat-menu-item type="button" (click)="openUpdateDueDate(loan)">
+                          Update Due Date
+                        </button>
+                      }
+                      <button
+                        mat-menu-item
+                        type="button"
+                        (click)="openLoanDetails(loan, 'transactions')"
+                      >
+                        View Payment History
+                      </button>
+                    </mat-menu>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="11" class="empty-cell">
+                  {{ loading() ? 'Loading loans...' : 'No matching loans found.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
-    </div>
-    <p class="data-note">This page currently uses sample data. Loan records are not saved yet.</p>
-  </section>
+    </mat-card-content>
+  </mat-card>
 </div>

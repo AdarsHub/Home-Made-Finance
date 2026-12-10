@@ -61,9 +61,9 @@ async function listAdmins(_req: express.Request, res: express.Response) {
   }
 }
 
-// GET /api/admin and GET /api/admin/list
-router.get('/', listAdmins);
-router.get('/list', listAdmins);
+// GET /api/admin and GET /api/admin/list (Admin-only)
+router.get('/', requireAdmin, listAdmins);
+router.get('/list', requireAdmin, listAdmins);
 
 // POST /api/admin/register
 router.post('/register', async (req, res) => {
@@ -166,6 +166,7 @@ router.post('/register', async (req, res) => {
       message: 'Admin created successfully.',
       isAdmin: true,
       token,
+      access_token: token,
       admin: formatAdmin(admin),
     });
   } catch (err: any) {
@@ -232,6 +233,7 @@ router.post('/login', async (req, res) => {
       message: 'Admin login successful.',
       isAdmin: true,
       token,
+      access_token: token,
       admin: formatAdmin(admin),
     });
   } catch (err: any) {
@@ -242,6 +244,9 @@ router.post('/login', async (req, res) => {
 // GET /api/admin/me
 router.get('/me', requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ message: 'Database is not connected yet.' });
+    }
     const admin = await Admin.findById(req.admin!.sub);
     if (!admin) {
       return res.status(404).json({ message: 'Admin not found.' });

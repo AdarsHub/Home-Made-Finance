@@ -1,0 +1,326 @@
+<div class="lm-page">
+  <header class="lm-header">
+    <div>
+      <a class="back-link" routerLink="/borrowers">← All Customers</a>
+      <p class="eyebrow">CUSTOMER MULTIPLE LOAN DASHBOARD</p>
+      @if (data()) {
+        <h1>{{ data()!.customer.name }}</h1>
+        <p class="muted">
+          {{ data()!.customer.customerCode }} · {{ data()!.customer.phone }} · {{ data()!.customer.address }}
+        </p>
+      } @else {
+        <h1>Customer Dashboard</h1>
+      }
+    </div>
+    @if (data()) {
+      <div class="lm-actions">
+        <a
+          mat-flat-button
+          color="primary"
+          routerLink="/new-loan"
+          [queryParams]="{ customerId: data()!.customer.id }"
+        >
+          + Add New Loan
+        </a>
+        <a mat-stroked-button routerLink="/collect-payment">Collect Payment</a>
+      </div>
+    }
+  </header>
+
+  @if (errorMessage()) {
+    <div class="lm-alert error" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (actionMessage()) {
+    <div class="lm-alert success" role="status">{{ actionMessage() }}</div>
+  }
+
+  @if (data(); as d) {
+    <!-- High-Risk / Warning / Normal Banner -->
+    <section class="risk-banner" [class]="'risk-' + d.risk.riskLevel" role="status">
+      <div>
+        @if (d.risk.riskLevel === 'high_risk') {
+          <strong>{{ d.risk.bannerMessage }}</strong>
+          <div>
+            Active loans: {{ d.risk.activeLoanCount }} · Combined active outstanding principal:
+            <strong>{{ formatCurrency(d.risk.totalActiveOutstandingPrincipal) }}</strong> ·
+            Excess above ₹1,50,000: <strong>{{ formatCurrency(d.risk.excessAmount) }}</strong>
+            (Warning only — new loans remain allowed by admin approval)
+          </div>
+        } @else if (d.risk.riskLevel === 'warning') {
+          <strong>{{ d.risk.bannerMessage }}</strong>
+          <div>
+            Active loans: {{ d.risk.activeLoanCount }} · Combined active outstanding principal:
+            <strong>{{ formatCurrency(d.risk.totalActiveOutstandingPrincipal) }}</strong>
+          </div>
+        } @else {
+          <strong>NORMAL RISK PROFILE</strong>
+          <div>
+            Active loans: {{ d.risk.activeLoanCount }} · Combined active outstanding principal:
+            <strong>{{ formatCurrency(d.risk.totalActiveOutstandingPrincipal) }}</strong> (Below ₹1,00,000)
+          </div>
+        }
+      </div>
+      <span class="risk-pill" [class]="d.risk.riskLevel">
+        {{ d.risk.riskLevel === 'high_risk' ? 'High Risk' : d.risk.riskLevel === 'warning' ? 'Warning' : 'Normal' }}
+      </span>
+    </section>
+
+    <!-- Summary KPIs -->
+    <section class="lm-kpi-grid" aria-label="Customer loan totals">
+      <article class="lm-kpi-card">
+        <span>Total Loans Taken</span>
+        <strong>{{ d.summary.totalLoans }}</strong>
+        <small>Active: {{ d.summary.activeLoansCount }} · Overdue: {{ d.summary.overdueLoansCount }} · Closed: {{ d.summary.closedLoansCount }}</small>
+      </article>
+      <article class="lm-kpi-card">
+        <span>Total Principal Borrowed</span>
+        <strong>{{ formatCurrency(d.summary.totalPrincipalBorrowed) }}</strong>
+        <small>Original principal across all loans</small>
+      </article>
+      <article class="lm-kpi-card">
+        <span>Outstanding Principal</span>
+        <strong>{{ formatCurrency(d.summary.totalOutstandingPrincipal) }}</strong>
+        <small>Remaining principal</small>
+      </article>
+      <article class="lm-kpi-card">
+        <span>Interest Outstanding</span>
+        <strong>{{ formatCurrency(d.summary.totalInterestOutstanding) }}</strong>
+        <small>Accrued up to today</small>
+      </article>
+      <article class="lm-kpi-card">
+        <span>Total Amount Paid</span>
+        <strong>{{ formatCurrency(d.summary.totalPaid) }}</strong>
+        <small>Principal + interest collected</small>
+      </article>
+      <article class="lm-kpi-card">
+        <span>Current Payable</span>
+        <strong>{{ formatCurrency(d.summary.totalCurrentPayable) }}</strong>
+        <small>Principal + interest due today</small>
+      </article>
+    </section>
+
+    <!-- Independent Loans Table -->
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Independent Loans ({{ d.loans.length }})</mat-card-title>
+        <mat-card-subtitle>Each loan calculates interest and dues independently.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="lm-table-wrap">
+          <table class="lm-table">
+            <thead>
+              <tr>
+                <th>Loan ID</th>
+                <th>Principal</th>
+                <th>Interest Type &amp; Rule</th>
+                <th>Start / Recovery</th>
+                <th>Last Pay / Next Due</th>
+                <th>Outst. Principal</th>
+                <th>Outst. Interest</th>
+                <th>Total Payable</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (loan of d.loans; track loan.id) {
+                @let due = dueInfo(loan);
+                <tr class="due-row" [class]="loan.dueAlertLevel ? rowClass(loan) : due.rowClass">
+                  <td>
+                    <strong><a [routerLink]="['/loans', loan.id]">{{ loan.loanCode }}</a></strong>
+                    <div class="muted">{{ loan.purpose }}</div>
+                  </td>
+                  <td>{{ formatCurrency(loan.principal) }}</td>
+                  <td>
+                    <div>{{ loan.interestConfig.method }}</div>
+                    <div class="muted">{{ loan.interestRuleLabel }}</div>
+                  </td>
+                  <td>
+                    <div>Start: {{ loan.startDate }}</div>
+                    <div class="muted">Rec: {{ loan.expectedRecoveryDate || 'Open-ended' }}</div>
+                  </td>
+                  <td>
+                    <div>Last: {{ loan.lastPaymentDate || '—' }}</div>
+                    <div class="muted">
+                      Due: {{ loan.expectedDueDate || loan.nextDueDate || '—' }}
+                      ({{ daysLabel(loan) }})
+                    </div>
+                  </td>
+                  <td>{{ formatCurrency(loan.outstandingPrincipal) }}</td>
+                  <td>
+                    {{ formatCurrency(loan.outstandingInterest) }}
+                    @if ((loan.capitalizedInterest || 0) > 0) {
+                      <div class="muted">+{{ formatCurrency(loan.capitalizedInterest || 0) }} cap.</div>
+                    }
+                  </td>
+                  <td><strong>{{ formatCurrency(loan.totalOutstanding ?? loan.totalPayable) }}</strong></td>
+                  <td>
+                    <span class="due-pill" [class]="due.rowClass">
+                      {{ loan.dueStatusLabel || due.dueStatusLabel }}
+                    </span>
+                  </td>
+                  <td>
+                    <button mat-stroked-button type="button" [matMenuTriggerFor]="custLoanMenu">
+                      Actions ▾
+                    </button>
+                    <mat-menu #custLoanMenu="matMenu">
+                      <a mat-menu-item [routerLink]="['/loans', loan.id]">
+                        Open Loan Details Page
+                      </a>
+                      <button mat-menu-item type="button" (click)="openLoanDetails(loan, 'details')">
+                        Quick View Summary
+                      </button>
+                      @if (loan.status !== 'closed') {
+                        <a mat-menu-item [routerLink]="['/collect-payment', loan.id]">
+                          Collect Interest
+                        </a>
+                        <button mat-menu-item type="button" (click)="openMarkInterestPaid(loan)">
+                          Mark Interest Paid
+                        </button>
+                        @if (loan.renewalAllowed !== false) {
+                          <button mat-menu-item type="button" (click)="openRenewLoan(loan)">
+                            Renew Loan
+                          </button>
+                        }
+                        <button mat-menu-item type="button" (click)="openCapitalizeInterest(loan)">
+                          Add Interest to Outstanding
+                        </button>
+                        <button mat-menu-item type="button" (click)="openUpdateDueDate(loan)">
+                          Update Due Date
+                        </button>
+                      }
+                      <button
+                        mat-menu-item
+                        type="button"
+                        (click)="openLoanDetails(loan, 'transactions')"
+                      >
+                        View Payment History
+                      </button>
+                    </mat-menu>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="10" class="empty-cell">No loans recorded for this customer yet.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Mandatory Due Schedule -->
+    @if (d.dueEntries.length > 0) {
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Scheduled Mandatory Due Entries</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="lm-table-wrap">
+            <table class="lm-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Due Date</th>
+                  <th>Expected Interest</th>
+                  <th>Paid Interest</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (due of d.dueEntries; track due.id) {
+                  <tr>
+                    <td>{{ due.sequenceNumber }}</td>
+                    <td>{{ due.dueDate }}</td>
+                    <td>{{ formatCurrency(due.expectedInterest) }}</td>
+                    <td>{{ formatCurrency(due.paidInterest) }}</td>
+                    <td><span class="status-badge" [class]="due.status">{{ due.status }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    <!-- Receipt Modal / Panel -->
+    @if (selectedReceipt(); as r) {
+      <mat-card appearance="outlined" class="receipt-card">
+        <div class="lm-header">
+          <div>
+            <p class="eyebrow">PAYMENT RECEIPT &amp; AUDIT TRAIL</p>
+            <h2>{{ r.receiptNumber }} ({{ r.loanCode }})</h2>
+          </div>
+          <button mat-stroked-button type="button" (click)="closeReceipt()">Close Receipt</button>
+        </div>
+        <div class="lm-preview-row"><span>Date</span><strong>{{ r.paymentDate }}</strong></div>
+        <div class="lm-preview-row"><span>Amount Paid</span><strong>{{ formatCurrency(r.amountPaid) }}</strong></div>
+        <div class="lm-preview-row"><span>Calculated Interest</span><strong>{{ formatCurrency(r.calculatedInterest) }}</strong></div>
+        <div class="lm-preview-row"><span>Admin Adjusted Interest</span><strong>{{ formatCurrency(r.adjustedInterest) }}</strong></div>
+        <div class="lm-preview-row"><span>Discount / Additional Charge</span><strong>-{{ formatCurrency(r.discount) }} / +{{ formatCurrency(r.additionalCharge) }}</strong></div>
+        <div class="lm-preview-row"><span>Rounding Delta</span><strong>{{ formatCurrency(r.roundingDelta) }}</strong></div>
+        <div class="lm-preview-row"><span>Allocation ({{ r.allocationMode }})</span><strong>Int: {{ formatCurrency(r.interestAllocated) }} | Prin: {{ formatCurrency(r.principalAllocated) }}</strong></div>
+        <div class="lm-preview-row"><span>Outstanding Principal After</span><strong>{{ formatCurrency(r.outstandingPrincipalAfter) }}</strong></div>
+        <div class="lm-preview-row"><span>Processed By Admin</span><strong>{{ r.adminName }} ({{ r.adminEmail }})</strong></div>
+        @if (r.adjustmentReason) {
+          <div class="lm-preview-row"><span>Adjustment Reason</span><strong>{{ r.adjustmentReason }}</strong></div>
+        }
+      </mat-card>
+    }
+
+    <!-- Date-wise Transaction History -->
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Date-Wise Transaction History ({{ d.transactions.length }})</mat-card-title>
+        <mat-card-subtitle>Immutable ledger with admin audit trail.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="lm-table-wrap">
+          <table class="lm-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Receipt #</th>
+                <th>Loan ID</th>
+                <th>Type</th>
+                <th>Amount Paid</th>
+                <th>Interest / Principal</th>
+                <th>Admin</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of d.transactions; track tx.id) {
+                <tr>
+                  <td>{{ tx.paymentDate }}</td>
+                  <td><strong>{{ tx.receiptNumber }}</strong></td>
+                  <td>{{ tx.loanCode }}</td>
+                  <td>{{ tx.type }}</td>
+                  <td><strong>{{ formatCurrency(tx.amountPaid) }}</strong></td>
+                  <td>Int: {{ formatCurrency(tx.interestAllocated) }} · Prin: {{ formatCurrency(tx.principalAllocated) }}</td>
+                  <td>{{ tx.adminName }}</td>
+                  <td>
+                    <div class="lm-actions">
+                      <button mat-stroked-button type="button" (click)="openReceipt(tx)">View</button>
+                      @if (tx.paymentPhoto || tx.transactionProof) {
+                        <button mat-stroked-button color="primary" type="button" (click)="openAttachments(tx)">
+                          Attachments
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="empty-cell">No transactions yet.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

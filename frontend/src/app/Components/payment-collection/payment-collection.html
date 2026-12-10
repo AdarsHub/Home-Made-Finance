@@ -1,0 +1,278 @@
+<div class="lm-page">
+  <header class="lm-header">
+    <div>
+      <a class="back-link" routerLink="/active-loans">← Active Loans</a>
+      <p class="eyebrow">PAYMENT COLLECTION &amp; RECEIPT</p>
+      <h1>Collect Payment</h1>
+      <p class="page-description">
+        Calculate interest until payment date, adjust or discount with audit notes, allocate, and issue a receipt.
+      </p>
+    </div>
+    <a mat-stroked-button routerLink="/transactions">Transaction Ledger</a>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="lm-alert error" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="lm-alert success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="lm-two-col">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Payment &amp; Adjustment Details</mat-card-title>
+      </mat-card-header>
+      <mat-card-content style="margin-top: 12px">
+        <div class="lm-form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Select Customer</mat-label>
+            <mat-select
+              name="payCustomer"
+              [ngModel]="selectedCustomerId()"
+              (ngModelChange)="onSelectCustomer($event)"
+            >
+              <mat-option value="">All customers</mat-option>
+              @for (cust of customers(); track cust.id) {
+                <mat-option [value]="cust.id">{{ cust.name }} ({{ cust.phone }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Select Loan ID</mat-label>
+            <mat-select
+              name="payLoan"
+              [ngModel]="selectedLoanId()"
+              (ngModelChange)="onSelectLoan($event)"
+            >
+              @for (loan of customerLoans(); track loan.id) {
+                <mat-option [value]="loan.id">
+                  {{ loan.loanCode }} — {{ loan.customerName }} (Payable: {{ formatCurrency(loan.totalPayable) }})
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        @if (selectedLoan(); as loan) {
+          <div class="lm-form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Payment Date</mat-label>
+              <input
+                matInput
+                type="date"
+                name="paymentDate"
+                [ngModel]="paymentDate()"
+                (ngModelChange)="paymentDate.set($event); refreshPreview()"
+              />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Amount Paid (₹)</mat-label>
+              <input
+                matInput
+                type="number"
+                min="0"
+                name="amountPaid"
+                [ngModel]="amountPaid()"
+                (ngModelChange)="amountPaid.set($event); refreshPreview()"
+              />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Payment Allocation</mat-label>
+              <mat-select
+                name="allocationMode"
+                [ngModel]="allocationMode()"
+                (ngModelChange)="allocationMode.set($event); refreshPreview()"
+              >
+                <mat-option value="interest_first">Interest First</mat-option>
+                <mat-option value="principal_first">Principal First</mat-option>
+                <mat-option value="custom">Custom Allocation</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          @if (allocationMode() === 'custom') {
+            <div class="lm-form-grid">
+              <mat-form-field appearance="outline">
+                <mat-label>Custom Interest Portion (₹)</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="0"
+                  name="customInt"
+                  [ngModel]="customInterestAllocated()"
+                  (ngModelChange)="customInterestAllocated.set($event); refreshPreview()"
+                />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Custom Principal Portion (₹)</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="0"
+                  name="customPrin"
+                  [ngModel]="customPrincipalAllocated()"
+                  (ngModelChange)="customPrincipalAllocated.set($event); refreshPreview()"
+                />
+              </mat-form-field>
+            </div>
+          }
+
+          <div class="lm-form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Adjust Interest (Optional ₹ override)</mat-label>
+              <input
+                matInput
+                type="number"
+                min="0"
+                name="adjustedInterest"
+                [ngModel]="adjustedInterest()"
+                (ngModelChange)="adjustedInterest.set($event); refreshPreview()"
+              />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Discount / Waiver (₹)</mat-label>
+              <input
+                matInput
+                type="number"
+                min="0"
+                name="discount"
+                [ngModel]="discount()"
+                (ngModelChange)="discount.set($event); refreshPreview()"
+              />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Additional Charges (₹)</mat-label>
+              <input
+                matInput
+                type="number"
+                min="0"
+                name="additionalCharge"
+                [ngModel]="additionalCharge()"
+                (ngModelChange)="additionalCharge.set($event); refreshPreview()"
+              />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Rounding Delta (₹ +/-)</mat-label>
+              <input
+                matInput
+                type="number"
+                name="roundingDelta"
+                [ngModel]="roundingDelta()"
+                (ngModelChange)="roundingDelta.set($event); refreshPreview()"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="lm-actions" style="margin-bottom: 14px">
+            <span class="muted">Quick round interest:</span>
+            <button mat-stroked-button type="button" (click)="applyRounding(10)">Nearest ₹10</button>
+            <button mat-stroked-button type="button" (click)="applyRounding(50)">Nearest ₹50</button>
+            <button mat-stroked-button type="button" (click)="applyRounding(100)">Nearest ₹100</button>
+          </div>
+
+          <div class="lm-form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Adjustment Reason (Required if adjusted/discounted/rounded)</mat-label>
+              <input
+                matInput
+                name="adjustmentReason"
+                [ngModel]="adjustmentReason()"
+                (ngModelChange)="adjustmentReason.set($event)"
+              />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Payment Method</mat-label>
+              <mat-select name="paymentMethod" [ngModel]="paymentMethod()" (ngModelChange)="paymentMethod.set($event)">
+                <mat-option value="cash">Cash</mat-option>
+                <mat-option value="upi">UPI</mat-option>
+                <mat-option value="bank_transfer">Bank Transfer</mat-option>
+                <mat-option value="cheque">Cheque</mat-option>
+                <mat-option value="other">Other</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Payment Notes (Optional)</mat-label>
+              <input matInput name="payNotes" [ngModel]="notes()" (ngModelChange)="notes.set($event)" />
+            </mat-form-field>
+          </div>
+
+          <div style="margin: 12px 0">
+            <app-attachment-upload-pair
+              (paymentPhotoChange)="paymentPhoto.set($event)"
+              (transactionProofChange)="transactionProof.set($event)"
+            />
+          </div>
+
+          <div class="lm-actions">
+            <button mat-stroked-button type="button" (click)="refreshPreview()">Recalculate Preview</button>
+            <button mat-flat-button color="primary" type="button" [disabled]="submitting()" (click)="confirmPayment()">
+              {{ submitting() ? 'Recording Payment...' : 'Confirm & Save Payment' }}
+            </button>
+          </div>
+        } @else {
+          <p class="muted">Select a customer and an active loan to calculate dues and collect payment.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Live Payment Breakdown / Receipt -->
+    <div style="display: grid; gap: 16px">
+      @if (preview(); as p) {
+        <mat-card appearance="outlined" class="lm-preview-card">
+          <mat-card-header>
+            <mat-card-title>Payment Breakdown</mat-card-title>
+            <mat-card-subtitle>{{ p.chargeableDays }} chargeable days up to {{ p.paymentDate }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content style="margin-top: 10px">
+            <div class="lm-preview-row"><span>Outstanding Principal</span><strong>{{ formatCurrency(p.outstandingPrincipalBefore) }}</strong></div>
+            <div class="lm-preview-row"><span>Calculated Interest</span><strong>{{ formatCurrency(p.calculatedTotalInterestDue) }}</strong></div>
+            <div class="lm-preview-row"><span>Final Interest Due (after adjustments)</span><strong>{{ formatCurrency(p.finalInterestDue) }}</strong></div>
+            <div class="lm-preview-row"><span>Total Payable Before Payment</span><strong>{{ formatCurrency(p.totalPayableBeforePayment) }}</strong></div>
+            <div class="lm-preview-row"><span>Allocated to Interest</span><strong>{{ formatCurrency(p.interestAllocated) }}</strong></div>
+            <div class="lm-preview-row"><span>Allocated to Principal</span><strong>{{ formatCurrency(p.principalAllocated) }}</strong></div>
+            <div class="lm-preview-row"><span>Remaining Principal After</span><strong>{{ formatCurrency(p.outstandingPrincipalAfter) }}</strong></div>
+            <div class="lm-preview-row"><span>Remaining Interest After</span><strong>{{ formatCurrency(p.outstandingInterestAfter) }}</strong></div>
+            <div class="lm-preview-total">
+              <span>Status After Payment</span>
+              <span>{{ p.nextStatus | uppercase }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      @if (receipt(); as r) {
+        <mat-card appearance="outlined" class="receipt-card">
+          <p class="eyebrow">PAYMENT RECEIPT</p>
+          <h2>{{ r.receiptNumber }}</h2>
+          <div class="lm-preview-row"><span>Loan ID</span><strong>{{ r.loanCode }}</strong></div>
+          <div class="lm-preview-row"><span>Payment Date</span><strong>{{ r.paymentDate }}</strong></div>
+          <div class="lm-preview-row"><span>Amount Collected</span><strong>{{ formatCurrency(r.amountPaid) }}</strong></div>
+          <div class="lm-preview-row"><span>Calculated vs Final Interest</span><strong>{{ formatCurrency(r.calculatedInterest) }} → {{ formatCurrency(r.finalInterestPayable) }}</strong></div>
+          <div class="lm-preview-row"><span>Interest / Principal Paid</span><strong>{{ formatCurrency(r.interestAllocated) }} / {{ formatCurrency(r.principalAllocated) }}</strong></div>
+          <div class="lm-preview-row"><span>Remaining Principal</span><strong>{{ formatCurrency(r.outstandingPrincipalAfter) }}</strong></div>
+          <div class="lm-preview-row"><span>Recorded By</span><strong>{{ r.adminName }}</strong></div>
+          @if (r.adjustmentReason) {
+            <div class="lm-preview-row"><span>Audit Reason</span><strong>{{ r.adjustmentReason }}</strong></div>
+          }
+          @if (r.paymentPhoto || r.transactionProof) {
+            <button mat-stroked-button color="primary" type="button" (click)="openAttachments(r)">
+              View Uploaded Attachments
+            </button>
+          }
+          <a mat-stroked-button [routerLink]="['/loans', r.loanId]">Open Loan Details</a>
+          <a mat-stroked-button [routerLink]="['/customers', r.customerId]">Back to Customer Dashboard</a>
+        </mat-card>
+      }
+    </div>
+  </div>
+</div>

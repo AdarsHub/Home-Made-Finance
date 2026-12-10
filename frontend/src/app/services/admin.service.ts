@@ -16,6 +16,7 @@ export interface AdminAuthResponse {
   message: string;
   isAdmin: boolean;
   token: string;
+  access_token?: string;
   admin: AdminUser;
 }
 
@@ -46,9 +47,11 @@ export class AdminService {
     });
   }
 
-  getProfile(token: string): Observable<{ admin: AdminUser }> {
-    const headers = new HttpHeaders({ Authorization: `Bearer ${token}` });
-    return this.http.get<{ admin: AdminUser }>(`${this.baseUrl}/me`, { headers });
+  getProfile(token?: string): Observable<{ admin: AdminUser }> {
+    const options = token
+      ? { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) }
+      : {};
+    return this.http.get<{ admin: AdminUser }>(`${this.baseUrl}/me`, options);
   }
 
   getAdmins(): Observable<{ count: number; admins: AdminUser[] }> {

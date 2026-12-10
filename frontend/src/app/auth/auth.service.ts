@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { AdminAuthResponse, AdminService, AdminUser } from '../services/admin.service';
 
 export const ADMIN_TOKEN_STORAGE_KEY = 'hmf_admin_token';
@@ -33,13 +33,13 @@ export class AuthService {
   }): Observable<AdminAuthResponse> {
     return this.adminService
       .registerAdmin(payload)
-      .pipe(tap((res) => this.saveSession(res.token, res.admin)));
+      .pipe(tap((res) => this.saveSession(res.token || res.access_token || '', res.admin)));
   }
 
   login(identifier: string, password: string): Observable<AdminAuthResponse> {
     return this.adminService
       .loginAdmin({ identifier, password })
-      .pipe(tap((res) => this.saveSession(res.token, res.admin)));
+      .pipe(tap((res) => this.saveSession(res.token || res.access_token || '', res.admin)));
   }
 
   fetchProfile(tokenOverride?: string): Observable<AuthenticatedAdmin> {
@@ -76,6 +76,7 @@ export class AuthService {
 
     if (!this.pendingSessionCheck$) {
       this.pendingSessionCheck$ = this.adminService.getProfile(token).pipe(
+        timeout(4000),
         map((res) => {
           this.saveSession(token, res.admin);
           return true;
@@ -101,10 +102,35 @@ export class AuthService {
 
   getToken(): string | null {
     const token = this.authToken() ?? this.readStoredToken();
-    if (token && !this.authToken()) {
+    if (!token) {
+      return null;
+    }
+    if (this.isTokenExpired(token)) {
+      this.clearSession();
+      return null;
+    }
+    if (!this.authToken()) {
       this.authToken.set(token);
     }
     return token;
+  }
+
+  isTokenExpired(token: string): boolean {
+    const parts = token.split('.');
+    if (parts.length !== 3) {
+      return false;
+    }
+    try {
+      const normalized = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+      const parsed = JSON.parse(atob(padded)) as { exp?: number };
+      if (typeof parsed.exp === 'number') {
+        return parsed.exp * 1000 <= Date.now();
+      }
+      return false;
+    } catch {
+      return false;
+    }
   }
 
   private saveSession(token: string, admin: AdminUser): AuthenticatedAdmin {

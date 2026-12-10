@@ -1,53 +1,118 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { activeLoanSamples, LoanSummary } from '../../active-loan-data';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
+import { RouterLink } from '@angular/router';
+import {
+  DashboardSummaryResponse,
+  LoanApiService,
+  LoanRecord,
+} from '../../services/loan-api.service';
+import { computeDynamicDueStatus, formatInr } from '../../utils/loan-calculator.util';
+import { CapitalizeInterestDialog } from '../loan-dialogs/capitalize-interest-dialog';
+import { LoanHistoryDialog } from '../loan-dialogs/loan-history-dialog';
+import { MarkInterestPaidDialog } from '../loan-dialogs/mark-interest-paid-dialog';
+import { RenewLoanDialog } from '../loan-dialogs/renew-loan-dialog';
+import { UpdateDueDateDialog } from '../loan-dialogs/update-due-date-dialog';
 
-interface ChartPoint {
+interface ScaledChartPoint {
   label: string;
-  principal: number;
-  interest: number;
+  principalHeight: number;
+  interestHeight: number;
+  principalAmount: number;
+  interestAmount: number;
 }
 
 @Component({
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatDialogModule,
+    MatMenuModule,
+  ],
   selector: 'app-dashboard',
   styleUrl: './dashboard.scss',
   templateUrl: './dashboard.html',
 })
-export class Dashboard {
-  readonly yearlyChart: ChartPoint[] = [
-    { label: 'Jan', principal: 38, interest: 23 },
-    { label: 'Feb', principal: 52, interest: 29 },
-    { label: 'Mar', principal: 44, interest: 27 },
-    { label: 'Apr', principal: 62, interest: 35 },
-    { label: 'May', principal: 57, interest: 32 },
-    { label: 'Jun', principal: 72, interest: 43 },
-    { label: 'Jul', principal: 64, interest: 39 },
-    { label: 'Aug', principal: 78, interest: 48 },
-    { label: 'Sep', principal: 70, interest: 45 },
-    { label: 'Oct', principal: 88, interest: 57 },
-    { label: 'Nov', principal: 80, interest: 53 },
-    { label: 'Dec', principal: 96, interest: 64 },
-  ];
+export class Dashboard implements OnInit {
+  private readonly loanApi = inject(LoanApiService, { optional: true });
+  private readonly dialog = inject(MatDialog, { optional: true });
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  readonly monthlyChart: ChartPoint[] = [
-    { label: 'W1', principal: 42, interest: 26 },
-    { label: 'W2', principal: 67, interest: 39 },
-    { label: 'W3', principal: 54, interest: 34 },
-    { label: 'W4', principal: 88, interest: 57 },
-  ];
+  readonly loading = signal(false);
+  readonly errorMessage = signal('');
+  readonly actionMessage = signal('');
+  readonly dashboardData = signal<DashboardSummaryResponse | null>(null);
 
-  readonly activeLoans: LoanSummary[] = activeLoanSamples;
+  readonly summary = computed(
+    () =>
+      this.dashboardData()?.summary ?? {
+        totalCustomers: 0,
+        totalLoans: 0,
+        activeLoansCount: 0,
+        overdueLoansCount: 0,
+        closedLoansCount: 0,
+        totalPrincipalLent: 0,
+        interestCollected: 0,
+        totalOutstanding: 0,
+        dueThisMonthAmount: 0,
+        dueThisMonthCount: 0,
+      }
+  );
 
-  chartPeriod: 'month' | 'year' = 'year';
+  readonly highRiskCustomers = computed(() => this.dashboardData()?.highRiskCustomers ?? []);
+  readonly recentLoans = computed(() => this.dashboardData()?.recentLoans ?? []);
+  readonly upcomingReminders = computed(() => this.dashboardData()?.upcomingReminders ?? []);
+
+  readonly chartMaxScale = computed(() => {
+    const raw = this.dashboardData()?.chartActivity ?? [];
+    const peak = raw.reduce(
+      (max, item) => Math.max(max, item.principal, item.interest),
+      0
+    );
+    return peak > 0 ? Math.ceil(peak / 1000) * 1000 : 10000;
+  });
+
+  readonly chartPoints = computed<ScaledChartPoint[]>(() => {
+    const raw = this.dashboardData()?.chartActivity ?? [];
+    const maxScale = this.chartMaxScale();
+    return raw.map((point) => ({
+      label: point.label,
+      principalAmount: point.principal,
+      interestAmount: point.interest,
+      principalHeight: maxScale > 0 ? Math.min(100, Math.round((point.principal / maxScale) * 100)) : 0,
+      interestHeight: maxScale > 0 ? Math.min(100, Math.round((point.interest / maxScale) * 100)) : 0,
+    }));
+  });
+
   calculatorPrincipal = 50000;
   calculatorRate = 2;
   calculatorMonths = 5;
 
-  get chartPoints(): ChartPoint[] {
-    return this.chartPeriod === 'year' ? this.yearlyChart : this.monthlyChart;
+  ngOnInit(): void {
+    if (this.isBrowser && this.loanApi) {
+      this.loadDashboard();
+    }
+  }
+
+  loadDashboard(): void {
+    if (!this.loanApi) return;
+    this.loading.set(true);
+    this.errorMessage.set('');
+    this.loanApi.getDashboardSummary().subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        this.dashboardData.set(res);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(err?.error?.message || 'Failed to load dashboard data from backend.');
+      },
+    });
   }
 
   get estimatedInterest(): number {
@@ -57,15 +122,158 @@ export class Dashboard {
     return principal * (rate / 100) * months;
   }
 
+  dueInfo(loan: LoanRecord) {
+    return computeDynamicDueStatus({
+      status: loan.status,
+      expectedDueDate: loan.expectedDueDate ?? loan.nextDueDate,
+      outstandingInterest: loan.outstandingInterest,
+      totalOutstanding: loan.totalOutstanding ?? loan.totalPayable,
+      referenceDate: this.dashboardData()?.businessDate,
+    });
+  }
+
+  daysLabel(loan: LoanRecord): string {
+    const info = this.dueInfo(loan);
+    if (info.dueStatusLabel === 'Completed') return 'Completed';
+    if (info.daysRemaining === null) return 'No due date';
+    if (info.daysRemaining < 0) return `${Math.abs(info.daysRemaining)}d overdue`;
+    if (info.daysRemaining === 0) return 'Due today';
+    return `${info.daysRemaining}d left`;
+  }
+
+  interestTypeLabel(loan: LoanRecord): string {
+    switch (loan.interestConfig.method) {
+      case 'monthly':
+        return 'Monthly';
+      case 'daily_period':
+        return `Daily (${loan.interestConfig.periodDays}d)`;
+      case 'custom':
+        return 'Custom';
+      case 'interest_free':
+        return 'Interest-Free';
+    }
+  }
+
+  interestAmountDisplay(loan: LoanRecord): number {
+    if (loan.periodInterest !== undefined && loan.periodInterest > 0) {
+      return loan.periodInterest;
+    }
+    if (loan.interestConfig.method === 'monthly') return loan.monthlyInterest;
+    if (loan.interestConfig.method === 'daily_period') return loan.interestConfig.periodAmount;
+    if (loan.interestConfig.method === 'custom') return loan.interestConfig.customAmount;
+    return 0;
+  }
+
+  initialsFor(name?: string): string {
+    const parts = (name ?? 'CU').trim().split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('') || 'CU';
+  }
+
+  openLoanDetails(loan: LoanRecord, initialTab: 'details' | 'transactions' = 'details'): void {
+    if (!this.dialog) return;
+    this.dialog.open(LoanHistoryDialog, {
+      width: '820px',
+      maxWidth: '95vw',
+      data: { loanId: loan.id, initialTab },
+    });
+  }
+
+  openMarkInterestPaid(loan: LoanRecord): void {
+    if (!this.dialog) return;
+    this.dialog
+      .open(MarkInterestPaidDialog, {
+        width: '540px',
+        maxWidth: '95vw',
+        data: { loan },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.loan) {
+          this.actionMessage.set(`Interest updated for ${result.loan.loanCode}.`);
+          this.loadDashboard();
+        }
+      });
+  }
+
+  openCapitalizeInterest(loan: LoanRecord): void {
+    if (!this.dialog) return;
+    this.dialog
+      .open(CapitalizeInterestDialog, {
+        width: '560px',
+        maxWidth: '95vw',
+        data: { loan },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.loan) {
+          this.actionMessage.set(`Unpaid interest added to outstanding for ${result.loan.loanCode}.`);
+          this.loadDashboard();
+        }
+      });
+  }
+
+  openUpdateDueDate(loan: LoanRecord): void {
+    if (!this.dialog) return;
+    this.dialog
+      .open(UpdateDueDateDialog, {
+        width: '520px',
+        maxWidth: '95vw',
+        data: { loan },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.loan) {
+          this.actionMessage.set(`Due date updated for ${result.loan.loanCode}.`);
+          this.loadDashboard();
+        }
+      });
+  }
+
+  openRenewLoan(loan: LoanRecord): void {
+    if (!this.dialog) return;
+    this.dialog
+      .open(RenewLoanDialog, {
+        width: '680px',
+        maxWidth: '95vw',
+        data: { loan },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.loan) {
+          this.actionMessage.set(
+            `Loan ${result.loan.loanCode} renewed until ${result.loan.expectedRecoveryDate}.`
+          );
+          this.loadDashboard();
+        }
+      });
+  }
+
+  formatCurrency(val: number): string {
+    return formatInr(val);
+  }
+
   exportLoans(): void {
-    const header = ['Borrower', 'Purpose', 'Principal', 'Monthly rate', 'Next due', 'Status'];
-    const rows = this.activeLoans.map((loan) => [
-      loan.borrower,
-      loan.purpose,
+    const header = [
+      'Loan ID',
+      'Customer',
+      'Principal',
+      'Outstanding Principal',
+      'Outstanding Interest',
+      'Total Outstanding',
+      'Interest Rule',
+      'Expected Interest Date',
+      'Status',
+    ];
+    const rows = this.recentLoans().map((loan) => [
+      loan.loanCode,
+      loan.customerName ?? '',
       loan.principal,
-      `${loan.rate}%`,
-      loan.nextDue,
-      loan.status,
+      loan.outstandingPrincipal,
+      loan.outstandingInterest,
+      loan.totalOutstanding ?? loan.totalPayable,
+      loan.interestRuleLabel,
+      loan.expectedDueDate ?? loan.nextDueDate ?? 'Open-ended',
+      loan.dueStatusLabel ?? loan.status,
     ]);
     const csv = [header, ...rows]
       .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
@@ -74,7 +282,7 @@ export class Dashboard {
     const downloadLink = document.createElement('a');
 
     downloadLink.href = fileUrl;
-    downloadLink.download = 'interestflow-loans-demo.csv';
+    downloadLink.download = 'interestflow-loans.csv';
     downloadLink.click();
     URL.revokeObjectURL(fileUrl);
   }

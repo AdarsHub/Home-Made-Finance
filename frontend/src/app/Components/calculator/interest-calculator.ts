@@ -1,57 +1,65 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { calculateSimpleInterest, getInterestPeriods, InterestFrequency } from '../../interest-calculation';
+import {
+  CustomInterestRule,
+  InterestMethod,
+  addMonthsClamped,
+  calculateLiveLoanPreview,
+  formatInr,
+  todayYmd,
+} from '../../utils/loan-calculator.util';
 
 @Component({
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    MatCardModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   selector: 'app-interest-calculator',
   styleUrl: './interest-calculator.scss',
   templateUrl: './interest-calculator.html',
 })
 export class InterestCalculator {
-  private readonly today = new Date();
-  principal = 50000;
-  interestRate = 2;
-  rateFrequency: InterestFrequency = 'monthly';
-  termMonths = 6;
-  startDate = [
-    this.today.getFullYear(),
-    String(this.today.getMonth() + 1).padStart(2, '0'),
-    String(this.today.getDate()).padStart(2, '0'),
-  ].join('-');
+  readonly principal = signal(20000);
+  readonly method = signal<InterestMethod>('monthly');
+  readonly ratePercent = signal(2);
+  readonly periodDays = signal(6);
+  readonly periodAmount = signal(1000);
+  readonly customRule = signal<CustomInterestRule>('fixed_per_days');
+  readonly customAmount = signal(500);
+  readonly startDate = signal(todayYmd());
+  readonly asOfDate = signal(addMonthsClamped(todayYmd(), 2));
 
-  get interestPeriods(): number {
-    return getInterestPeriods(this.rateFrequency, this.startDate, this.termMonths);
-  }
+  readonly preview = computed(() =>
+    calculateLiveLoanPreview({
+      principal: Number(this.principal()) || 0,
+      startDate: this.startDate(),
+      expectedRecoveryDate: this.asOfDate() || null,
+      asOfDate: this.asOfDate(),
+      method: this.method(),
+      ratePercent: Number(this.ratePercent()) || 0,
+      periodDays: Number(this.periodDays()) || 1,
+      periodAmount: Number(this.periodAmount()) || 0,
+      customRule: this.customRule(),
+      customAmount: Number(this.customAmount()) || 0,
+      principalBasis: 'original_principal',
+      interestMandatory: true,
+    })
+  );
 
-  get estimatedInterest(): number {
-    return calculateSimpleInterest(
-      this.principal,
-      this.interestRate,
-      this.rateFrequency,
-      this.startDate,
-      this.termMonths,
-    );
-  }
-
-  get totalRepayment(): number {
-    return this.principal + this.estimatedInterest;
-  }
-
-  get estimatedMonthlyPayment(): number {
-    return this.termMonths > 0 ? this.totalRepayment / this.termMonths : 0;
-  }
-
-  get periodDescription(): string {
-    switch (this.rateFrequency) {
-      case 'daily':
-        return `${this.interestPeriods} days`;
-      case 'weekly':
-        return `${this.interestPeriods.toFixed(1)} weeks`;
-      case 'monthly':
-        return `${this.interestPeriods} months`;
-    }
+  formatCurrency(val: number): string {
+    return formatInr(val);
   }
 }

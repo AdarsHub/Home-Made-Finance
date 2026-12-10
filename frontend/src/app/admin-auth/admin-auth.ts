@@ -62,6 +62,10 @@ export class AdminAuthComponent implements OnInit {
     }
 
     if (this.isBrowser) {
+      if (this.route?.snapshot.queryParamMap.get('sessionExpired') === '1') {
+        this.mode.set('login');
+        this.errorMessage.set('Your admin session expired or requires sign-in. Please log in again.');
+      }
       const savedToken = this.authService.getToken();
       if (savedToken && !this.currentAdmin()) {
         this.fetchProfile(savedToken);

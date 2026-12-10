@@ -51,6 +51,30 @@ describe('App', () => {
 
   afterEach(() => {
     httpMock.match('http://localhost:3000/api/status').forEach((req) => req.flush({ message: 'ok' }));
+    httpMock.match('http://localhost:3000/api/dashboard/summary').forEach((req) =>
+      req.flush({
+        businessDate: '2026-12-10',
+        summary: {
+          totalCustomers: 0,
+          totalLoans: 0,
+          activeLoansCount: 0,
+          overdueLoansCount: 0,
+          closedLoansCount: 0,
+          totalPrincipalLent: 0,
+          interestCollected: 0,
+          totalOutstanding: 0,
+          dueThisMonthAmount: 0,
+          dueThisMonthCount: 0,
+        },
+        chartActivity: [],
+        highRiskCustomers: [],
+        recentLoans: [],
+        upcomingReminders: [],
+      })
+    );
+    httpMock.match('http://localhost:3000/api/customers').forEach((req) => req.flush({ count: 0, customers: [] }));
+    httpMock.match('http://localhost:3000/api/loans').forEach((req) => req.flush({ count: 0, loans: [] }));
+    httpMock.match('http://localhost:3000/api/transactions').forEach((req) => req.flush({ count: 0, transactions: [] }));
     httpMock.verify();
   });
 
