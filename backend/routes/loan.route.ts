@@ -10,7 +10,10 @@ import { Loan } from '../models/loan.model';
 import { LoanRenewal } from '../models/loan-renewal.model';
 import { Transaction } from '../models/transaction.model';
 import {
+  addDays,
+  addMonthsClamped,
   calculatePeriodInterest,
+  computeNextDueDateFromAnchor,
   generateDueSchedule,
   parseYmd,
   todayYmd,
@@ -55,6 +58,115 @@ async function resolveAdminActor(req: AuthenticatedRequest) {
     adminName: adminRecord?.name ?? 'Admin',
     adminEmail: req.admin?.email ?? adminRecord?.email ?? '',
   };
+}
+
+async function reconcileDueEntriesAndPaidThrough(params: {
+  loan: any;
+  interestAllocatedPaise: number;
+  paymentDate: string;
+  outstandingInterestAfterPaise: number;
+  proposedNextDueDate: string | null;
+  session?: mongoose.ClientSession | null;
+}) {
+  const {
+    loan,
+    interestAllocatedPaise,
+    paymentDate,
+    outstandingInterestAfterPaise,
+    proposedNextDueDate,
+    session,
+  } = params;
+
+  const openDues = await DueEntry.find({
+    loanId: loan._id,
+    status: { $in: ['pending', 'partial', 'overdue'] },
+  }).sort({ sequenceNumber: 1 });
+
+  let remaining = Math.max(0, interestAllocatedPaise);
+  let lastSettledDueDate: string | null = null;
+
+  for (const entry of openDues) {
+    if (remaining <= 0) break;
+    const needed = Math.max(0, entry.expectedInterestPaise - entry.paidInterestPaise);
+    if (needed <= 0) continue;
+    const applied = Math.min(remaining, needed);
+    entry.paidInterestPaise += applied;
+    remaining -= applied;
+    entry.status = entry.paidInterestPaise >= entry.expectedInterestPaise ? 'paid' : 'partial';
+    if (entry.status === 'paid') {
+      lastSettledDueDate = entry.dueDate;
+    }
+    await entry.save(session ? { session } : undefined);
+  }
+
+  if (outstandingInterestAfterPaise === 0) {
+    loan.interestPaidThroughDate = paymentDate;
+    loan.nextDueDate = proposedNextDueDate;
+    if (proposedNextDueDate) {
+      const nextPending = openDues.find((d) => d.status !== 'paid');
+      if (nextPending) {
+        nextPending.dueDate = proposedNextDueDate;
+        await nextPending.save(session ? { session } : undefined);
+      }
+    }
+    return;
+  }
+
+  // Partial interest settlement: advance paid-through and next due date cleanly by settled cycles
+  if (openDues.length > 0) {
+    if (lastSettledDueDate) {
+      loan.interestPaidThroughDate = lastSettledDueDate;
+    }
+    const nextPending = openDues.find((d) => d.status !== 'paid');
+    if (nextPending) {
+      loan.nextDueDate = nextPending.dueDate;
+      return;
+    }
+  }
+
+  // Fallback for loans without pre-generated DueEntry rows: advance paid-through proportionally by full cycles
+  if (interestAllocatedPaise > 0) {
+    const cfg = loan.interestConfig;
+    const basePrincipal =
+      cfg.principalBasis === 'outstanding_principal'
+        ? loan.outstandingPrincipalPaise
+        : loan.principalPaise;
+    const effectiveBasis = cfg.allowCapitalizationCompound
+      ? basePrincipal + Math.max(0, loan.capitalizedInterestPaise || 0)
+      : basePrincipal;
+
+    let cycleAmountPaise = 0;
+    let isMonthlyCycle = false;
+    let periodDays = Math.max(1, cfg.periodDays || 1);
+
+    if (cfg.method === 'monthly') {
+      cycleAmountPaise = Math.round((effectiveBasis * (cfg.ratePercent || 0)) / 100);
+      isMonthlyCycle = true;
+    } else if (cfg.method === 'daily_period') {
+      cycleAmountPaise = Math.max(0, cfg.periodAmountPaise || 0);
+    } else if (cfg.method === 'custom' && cfg.customRule === 'fixed_per_month') {
+      cycleAmountPaise = Math.max(0, cfg.customAmountPaise || 0);
+      isMonthlyCycle = true;
+    } else if (cfg.method === 'custom' && cfg.customRule === 'fixed_per_days') {
+      cycleAmountPaise = Math.max(0, cfg.customAmountPaise || 0);
+    }
+
+    if (cycleAmountPaise > 0 && interestAllocatedPaise >= cycleAmountPaise) {
+      const fullCycles = Math.floor(interestAllocatedPaise / cycleAmountPaise);
+      const anchor = loan.interestPaidThroughDate || loan.startDate;
+      const candidatePaidThrough = isMonthlyCycle
+        ? addMonthsClamped(anchor, fullCycles)
+        : addDays(anchor, fullCycles * periodDays);
+      const nextPaidThrough =
+        candidatePaidThrough <= paymentDate ? candidatePaidThrough : paymentDate;
+      loan.interestPaidThroughDate = nextPaidThrough;
+      loan.nextDueDate = computeNextDueDateFromAnchor({
+        anchorDate: nextPaidThrough,
+        interestConfig: cfg,
+        expectedRecoveryDate: loan.expectedRecoveryDate,
+      });
+    }
+  }
 }
 
 // POST /api/loans/preview
@@ -220,6 +332,7 @@ router.post(
               startDate: parsed.startDate,
               expectedRecoveryDate: parsed.expectedRecoveryDate,
               lastInterestCalcDate: parsed.startDate,
+              interestPaidThroughDate: parsed.startDate,
               nextDueDate: firstDueDate,
               status: 'active',
               interestConfig: parsed.interestConfig,
@@ -543,35 +656,15 @@ router.post(
         loan.totalAdditionalChargePaise += preview.additionalChargePaise;
         loan.lastInterestCalcDate = preview.nextInterestCalcDate;
         loan.lastPaymentDate = preview.paymentDate;
-        loan.nextDueDate = preview.nextDueDate;
+        await reconcileDueEntriesAndPaidThrough({
+          loan,
+          interestAllocatedPaise: preview.amountPaidPaise + preview.discountPaise,
+          paymentDate: preview.paymentDate,
+          outstandingInterestAfterPaise: preview.outstandingInterestAfterPaise,
+          proposedNextDueDate: preview.nextDueDate,
+          session,
+        });
         await loan.save(session ? { session } : undefined);
-
-        // Update due entries FIFO and ensure next due entry reflects actual payment date when fully paid
-        let remaining = preview.amountPaidPaise;
-        const openDues = await DueEntry.find({
-          loanId: loan._id,
-          status: { $in: ['pending', 'partial', 'overdue'] },
-        }).sort({ sequenceNumber: 1 });
-
-        for (const entry of openDues) {
-          if (remaining <= 0) break;
-          const needed = Math.max(0, entry.expectedInterestPaise - entry.paidInterestPaise);
-          if (needed <= 0) continue;
-          const applied = Math.min(remaining, needed);
-          entry.paidInterestPaise += applied;
-          remaining -= applied;
-          entry.status =
-            entry.paidInterestPaise >= entry.expectedInterestPaise ? 'paid' : 'partial';
-          await entry.save(session ? { session } : undefined);
-        }
-
-        if (!preview.isPartialInterestPayment && preview.nextDueDate) {
-          const nextPending = openDues.find((d) => d.status !== 'paid');
-          if (nextPending) {
-            nextPending.dueDate = preview.nextDueDate;
-            await nextPending.save(session ? { session } : undefined);
-          }
-        }
 
         const createdTxs = await Transaction.create(
           [
@@ -918,6 +1011,9 @@ router.post(
           loan.accruedInterestSnapshotPaise = preview.outstandingInterestAfterPaise;
           loan.totalDiscountPaise += preview.discountPaise;
           loan.lastInterestCalcDate = preview.nextInterestCalcDate;
+          if (preview.outstandingInterestAfterPaise === 0) {
+            loan.interestPaidThroughDate = preview.renewalDate;
+          }
           if (preview.interestReceivedPaise + preview.principalAdjustmentPaise > 0) {
             loan.lastPaymentDate = preview.renewalDate;
           }
@@ -1207,29 +1303,23 @@ router.post(
         if (preview.amountPaidPaise > 0) {
           loan.lastPaymentDate = preview.paymentDate;
         }
-        loan.nextDueDate = preview.nextDueDate;
         loan.status = preview.nextStatus;
-        await loan.save(session ? { session } : undefined);
-
-        if (preview.interestAllocatedPaise > 0) {
-          let remainingInterestToApply = preview.interestAllocatedPaise;
-          const openDueEntries = await DueEntry.find({
-            loanId: loan._id,
-            status: { $in: ['pending', 'partial', 'overdue'] },
-          }).sort({ sequenceNumber: 1 });
-
-          for (const entry of openDueEntries) {
-            if (remainingInterestToApply <= 0) break;
-            const needed = Math.max(0, entry.expectedInterestPaise - entry.paidInterestPaise);
-            if (needed <= 0) continue;
-            const applied = Math.min(remainingInterestToApply, needed);
-            entry.paidInterestPaise += applied;
-            remainingInterestToApply -= applied;
-            entry.status =
-              entry.paidInterestPaise >= entry.expectedInterestPaise ? 'paid' : 'partial';
-            await entry.save(session ? { session } : undefined);
-          }
+        if (preview.nextStatus === 'closed') {
+          loan.interestPaidThroughDate = preview.paymentDate;
+          loan.nextDueDate = null;
+        } else if (preview.interestAllocatedPaise > 0 || preview.discountPaise > 0) {
+          await reconcileDueEntriesAndPaidThrough({
+            loan,
+            interestAllocatedPaise: preview.interestAllocatedPaise + preview.discountPaise,
+            paymentDate: preview.paymentDate,
+            outstandingInterestAfterPaise: preview.outstandingInterestAfterPaise,
+            proposedNextDueDate: preview.nextDueDate,
+            session,
+          });
+        } else {
+          loan.nextDueDate = preview.nextDueDate;
         }
+        await loan.save(session ? { session } : undefined);
 
         const txType =
           preview.amountPaidPaise === 0 && preview.hasAdminAdjustment ? 'adjustment' : 'repayment';

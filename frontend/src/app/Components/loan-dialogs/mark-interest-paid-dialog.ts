@@ -62,8 +62,12 @@ export interface MarkInterestPaidDialogResult {
       </div>
 
       <div class="lm-alert success">
-        Principal stays at {{ formatMoney(data.loan.outstandingPrincipal) }}. Next interest cycle
-        will start from the actual payment date ({{ paymentDate() }}) to avoid double charging.
+        Principal stays at {{ formatMoney(data.loan.outstandingPrincipal) }}. Accrued interest as of
+        <strong>{{ paymentDate() }}</strong>: <strong>{{ formatMoney(effectiveInterestDue()) }}</strong>
+        @if (previewDays() !== null) {
+          ({{ previewDays() }} chargeable day(s))
+        }
+        .
       </div>
 
       @if (errorMsg()) {
@@ -77,7 +81,7 @@ export interface MarkInterestPaidDialogResult {
             matInput
             type="date"
             [ngModel]="paymentDate()"
-            (ngModelChange)="paymentDate.set($event)"
+            (ngModelChange)="onPaymentDateChange($event)"
             name="paymentDate"
             required
           />
@@ -192,10 +196,35 @@ export class MarkInterestPaidDialog {
   readonly saving = signal(false);
   readonly errorMsg = signal('');
 
+  readonly previewInterestDue = signal<number | null>(null);
+  readonly previewDays = signal<number | null>(null);
+  readonly effectiveInterestDue = computed(
+    () => this.previewInterestDue() ?? Math.max(0, this.data.loan.outstandingInterest)
+  );
+
   readonly isPartial = computed(() => {
-    const netDue = Math.max(0, this.data.loan.outstandingInterest - this.discount());
+    const netDue = Math.max(0, this.effectiveInterestDue() - this.discount());
     return this.amountPaid() > 0 && this.amountPaid() < netDue;
   });
+
+  onPaymentDateChange(nextDate: string): void {
+    this.paymentDate.set(nextDate);
+    if (!nextDate?.trim()) return;
+    const prevDefault = this.effectiveInterestDue();
+    this.loanApi
+      .previewPayment(this.data.loan.id, { paymentDate: nextDate, amountPaid: 0 })
+      .subscribe({
+        next: (res) => {
+          const recalculated = res.preview.calculatedTotalInterestDue;
+          this.previewInterestDue.set(recalculated);
+          this.previewDays.set(res.preview.chargeableDays);
+          if (Math.abs(this.amountPaid() - prevDefault) < 0.02) {
+            this.amountPaid.set(Math.max(0, recalculated - this.discount()));
+          }
+        },
+        error: () => {},
+      });
+  }
 
   formatMoney(val: number): string {
     return formatInr(val);

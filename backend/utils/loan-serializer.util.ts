@@ -221,6 +221,9 @@ export function serializeLoan(loan: ILoan, asOfDate = todayYmd()) {
     startDate: loan.startDate,
     expectedRecoveryDate: loan.expectedRecoveryDate,
     lastInterestCalcDate: loan.lastInterestCalcDate,
+    interestPaidThroughDate:
+      loan.interestPaidThroughDate ??
+      (loan.interestPaidPaise > 0 ? loan.lastInterestCalcDate : loan.startDate),
     lastPaymentDate: loan.lastPaymentDate,
     nextDueDate: expectedDueDate,
     expectedDueDate,

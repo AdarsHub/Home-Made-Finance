@@ -768,7 +768,16 @@ tr:hover .borrower-avatar {
 .lm-page {
   padding: 24px 28px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.lm-page > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .lm-header {
@@ -779,11 +788,16 @@ tr:hover .borrower-avatar {
   flex-wrap: wrap;
 }
 
+.lm-header > div {
+  min-width: 0;
+}
+
 .lm-header h1 {
   margin: 4px 0;
-  font-size: 26px;
+  font-size: clamp(20px, 2.5vw, 26px);
   font-weight: 700;
   color: #14213a;
+  word-break: break-word;
 }
 
 .lm-actions {
@@ -791,12 +805,21 @@ tr:hover .borrower-avatar {
   gap: 10px;
   flex-wrap: wrap;
   align-items: center;
+  max-width: 100%;
+}
+
+.lm-actions button,
+.lm-actions a,
+.lm-nowrap-btn {
+  white-space: nowrap !important;
+  flex-shrink: 0;
 }
 
 .lm-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 14px;
+  min-width: 0;
 }
 
 .lm-kpi-card {
@@ -806,6 +829,8 @@ tr:hover .borrower-avatar {
   border: 1px solid #e3eaf5;
   display: grid;
   gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lm-kpi-card span {
@@ -900,9 +925,12 @@ tr:hover .borrower-avatar {
   color: #334155;
 }
 
-.lm-table-wrap {
+.lm-table-wrap,
+.lm-table-scroll {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .lm-table {
@@ -931,8 +959,13 @@ tr:hover .borrower-avatar {
 
 .lm-form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
   gap: 14px;
+  min-width: 0;
+}
+
+.lm-form-grid > * {
+  min-width: 0;
 }
 
 .lm-two-col {

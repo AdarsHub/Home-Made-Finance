@@ -933,6 +933,49 @@ async function testRouteIntegration() {
   await removeDiskFilesSafely(
     attachments.map((a) => pathMod.resolve(ATTACHMENTS_ROOT_DIR, a.storagePath))
   );
+
+  // 11. Partial payment advances interestPaidThroughDate & nextDueDate by settled cycle + preview recalculates for future date
+  const monthlyLoanRes = await invokeApp(
+    app,
+    'POST',
+    '/api/loans',
+    {
+      customerId,
+      principal: 20000,
+      startDate: '2026-10-11',
+      interestConfig: { method: 'monthly', ratePercent: 2, principalBasis: 'original_principal' },
+      repaymentConfig: { collectionMode: 'mandatory_monthly', interestMandatory: true },
+    },
+    authHeaders
+  );
+  assert.equal(monthlyLoanRes.status, 201);
+  assert.equal(monthlyLoanRes.data.loan.interestPaidThroughDate, '2026-10-11');
+  assert.equal(monthlyLoanRes.data.loan.nextDueDate, '2026-11-11');
+
+  const monthlyLoanId = monthlyLoanRes.data.loan.id;
+  const partial1MonthRes = await invokeApp(
+    app,
+    'POST',
+    `/api/loans/${monthlyLoanId}/interest/mark-paid`,
+    { paymentDate: '2026-12-11', amountPaid: 400 },
+    authHeaders
+  );
+  assert.equal(partial1MonthRes.status, 201);
+  assert.equal(partial1MonthRes.data.loan.outstandingPrincipal, 20000);
+  assert.equal(partial1MonthRes.data.loan.outstandingInterest, 400);
+  assert.equal(partial1MonthRes.data.loan.interestPaidThroughDate, '2026-11-11');
+  assert.equal(partial1MonthRes.data.loan.nextDueDate, '2026-12-11');
+  assert.equal(partial1MonthRes.data.loan.lastInterestCalcDate, '2026-12-11');
+
+  const futurePreviewRes = await invokeApp(
+    app,
+    'POST',
+    `/api/loans/${monthlyLoanId}/payments/preview`,
+    { paymentDate: '2026-12-15', amountPaid: 0 },
+    authHeaders
+  );
+  assert.equal(futurePreviewRes.status, 200);
+  assert.equal(futurePreviewRes.data.preview.calculatedTotalInterestDue, 451.61);
 }
 
 async function main() {

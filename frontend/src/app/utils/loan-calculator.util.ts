@@ -260,12 +260,19 @@ export function addMonthsClamped(ymd: string, monthsToAdd: number): string {
 
 export function calculateLiveLoanPreview(input: LiveLoanCalcInput): LiveLoanCalcOutput {
   const principalPaise = Math.max(0, toPaise(input.principal));
-  const targetDate = input.asOfDate || input.expectedRecoveryDate || addMonthsClamped(input.startDate, 1);
-  const effectiveEnd = targetDate >= input.startDate ? targetDate : input.startDate;
-  const chargeableDays = diffDaysSafe(input.startDate, effectiveEnd);
+  const hasValidStart = Boolean(parseYmdSafe(input.startDate));
+  const rawTarget =
+    input.asOfDate !== undefined
+      ? input.asOfDate
+      : input.expectedRecoveryDate || (hasValidStart ? addMonthsClamped(input.startDate, 1) : '');
+  const hasValidEnd = Boolean(parseYmdSafe(rawTarget));
+  const effectiveEnd =
+    hasValidStart && hasValidEnd && rawTarget >= input.startDate ? rawTarget : input.startDate;
+  const chargeableDays =
+    hasValidStart && hasValidEnd ? diffDaysSafe(input.startDate, effectiveEnd) : 0;
 
   let completedMonths = 0;
-  if (chargeableDays > 0 && parseYmdSafe(input.startDate)) {
+  if (chargeableDays > 0 && hasValidStart) {
     while (completedMonths < 240) {
       const nextDate = addMonthsClamped(input.startDate, completedMonths + 1);
       if (nextDate <= effectiveEnd) {
@@ -276,10 +283,12 @@ export function calculateLiveLoanPreview(input: LiveLoanCalcInput): LiveLoanCalc
     }
   }
   const anchor =
-    completedMonths > 0 ? addMonthsClamped(input.startDate, completedMonths) : input.startDate;
-  const nextBoundary = addMonthsClamped(input.startDate, completedMonths + 1);
-  const cycleDays = Math.max(1, diffDaysSafe(anchor, nextBoundary));
-  const extraDays = diffDaysSafe(anchor, effectiveEnd);
+    completedMonths > 0 && hasValidStart
+      ? addMonthsClamped(input.startDate, completedMonths)
+      : input.startDate;
+  const nextBoundary = hasValidStart ? addMonthsClamped(input.startDate, completedMonths + 1) : '';
+  const cycleDays = hasValidStart ? diffDaysSafe(anchor, nextBoundary) || 30 : 30;
+  const extraDays = hasValidStart && hasValidEnd ? diffDaysSafe(anchor, effectiveEnd) : 0;
 
   let dailyInterestPaise = 0;
   let monthlyInterestPaise = 0;
@@ -288,8 +297,8 @@ export function calculateLiveLoanPreview(input: LiveLoanCalcInput): LiveLoanCalc
   if (input.method === 'monthly') {
     const rate = Math.max(0, Number(input.ratePercent) || 0);
     monthlyInterestPaise = Math.round((principalPaise * rate) / 100);
-    dailyInterestPaise = Math.round(monthlyInterestPaise / cycleDays);
     if (chargeableDays > 0) {
+      dailyInterestPaise = Math.round(monthlyInterestPaise / cycleDays);
       accumulatedInterestPaise =
         monthlyInterestPaise * completedMonths +
         (extraDays > 0 ? Math.round((monthlyInterestPaise * extraDays) / cycleDays) : 0);
@@ -297,30 +306,36 @@ export function calculateLiveLoanPreview(input: LiveLoanCalcInput): LiveLoanCalc
   } else if (input.method === 'daily_period') {
     const periodDays = Math.max(1, Math.round(Number(input.periodDays) || 1));
     const periodAmountPaise = Math.max(0, toPaise(input.periodAmount));
-    dailyInterestPaise = Math.round(periodAmountPaise / periodDays);
     monthlyInterestPaise = Math.round((periodAmountPaise * 30) / periodDays);
-    accumulatedInterestPaise = Math.round((periodAmountPaise * chargeableDays) / periodDays);
+    if (chargeableDays > 0) {
+      dailyInterestPaise = Math.round(periodAmountPaise / periodDays);
+      accumulatedInterestPaise = Math.round((periodAmountPaise * chargeableDays) / periodDays);
+    }
   } else if (input.method === 'custom') {
     const amountPaise = Math.max(0, toPaise(input.customAmount));
     if (input.customRule === 'fixed_per_days') {
       const interval = Math.max(1, Math.round(Number(input.periodDays) || 1));
-      dailyInterestPaise = Math.round(amountPaise / interval);
       monthlyInterestPaise = Math.round((amountPaise * 30) / interval);
-      accumulatedInterestPaise = Math.round((amountPaise * chargeableDays) / interval);
+      if (chargeableDays > 0) {
+        dailyInterestPaise = Math.round(amountPaise / interval);
+        accumulatedInterestPaise = Math.round((amountPaise * chargeableDays) / interval);
+      }
     } else if (input.customRule === 'fixed_per_month') {
       monthlyInterestPaise = amountPaise;
-      dailyInterestPaise = Math.round(amountPaise / cycleDays);
       if (chargeableDays > 0) {
+        dailyInterestPaise = Math.round(amountPaise / cycleDays);
         accumulatedInterestPaise =
           amountPaise * completedMonths +
           (extraDays > 0 ? Math.round((amountPaise * extraDays) / cycleDays) : 0);
       }
     } else if (input.customRule === 'per_day') {
-      dailyInterestPaise = amountPaise;
       monthlyInterestPaise = amountPaise * 30;
-      accumulatedInterestPaise = amountPaise * chargeableDays;
+      if (chargeableDays > 0) {
+        dailyInterestPaise = amountPaise;
+        accumulatedInterestPaise = amountPaise * chargeableDays;
+      }
     } else if (input.customRule === 'one_time_fixed') {
-      accumulatedInterestPaise = amountPaise;
+      accumulatedInterestPaise = hasValidStart && hasValidEnd ? amountPaise : 0;
     }
   }
 

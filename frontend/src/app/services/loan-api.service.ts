@@ -118,6 +118,7 @@ export interface LoanRecord {
   startDate: string;
   expectedRecoveryDate: string | null;
   lastInterestCalcDate: string;
+  interestPaidThroughDate?: string | null;
   lastPaymentDate: string | null;
   nextDueDate: string | null;
   expectedDueDate?: string | null;
