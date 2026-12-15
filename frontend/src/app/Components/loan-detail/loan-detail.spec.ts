@@ -307,4 +307,159 @@ describe('LoanDetailComponent & Attachment Upload', () => {
     expect(renewReq.request.body instanceof FormData).toBe(true);
     renewReq.flush({ message: 'ok', loan: {}, transaction: {}, renewal: {} });
   });
+
+  it('recalculates accrued interest when payment date changes and resets partial mode + keeps sections visible after submit', () => {
+    const initialLoan = {
+      id: 'l-ravi',
+      loanCode: 'LN-2026-20K',
+      customerId: 'c1',
+      purpose: 'Working capital',
+      principal: 20000,
+      outstandingPrincipal: 20000,
+      capitalizedInterest: 0,
+      principalPaid: 0,
+      interestPaid: 0,
+      outstandingInterest: 800,
+      totalPayable: 20800,
+      totalOutstanding: 20800,
+      dailyInterest: 12.9,
+      monthlyInterest: 400,
+      chargeableDays: 61,
+      startDate: '2026-10-11',
+      expectedRecoveryDate: null,
+      lastInterestCalcDate: '2026-10-11',
+      interestPaidThroughDate: '2026-10-11',
+      lastPaymentDate: null,
+      nextDueDate: '2026-11-11',
+      expectedDueDate: '2026-11-11',
+      daysRemaining: -30,
+      dueAlertLevel: 'overdue',
+      dueStatusLabel: 'Overdue',
+      status: 'overdue',
+      interestRuleLabel: '2% / month (Original principal)',
+      interestConfig: {
+        method: 'monthly',
+        ratePercent: 2,
+        periodDays: 1,
+        periodAmount: 0,
+        customRule: null,
+        customAmount: 0,
+        principalBasis: 'original_principal',
+        allowCapitalizationCompound: false,
+      },
+      repaymentConfig: {
+        collectionMode: 'mandatory_monthly',
+        interestMandatory: true,
+        allowPrincipalInstallments: true,
+        defaultAllocation: 'interest_first',
+        renewalAllowed: true,
+      },
+      renewalAllowed: true,
+      notes: '',
+      createdAt: '',
+    };
+
+    httpMock.expectOne('http://localhost:3000/api/loans/l-ravi').flush({
+      loan: initialLoan,
+      customer: { id: 'c1', customerCode: 'CUST-1', name: 'Ravi', phone: '9876543210', address: 'Hyd' },
+      risk: {
+        riskLevel: 'normal',
+        activeLoanCount: 1,
+        totalActiveOutstandingPrincipal: 20000,
+        totalActiveOutstandingPrincipalPaise: 2000000,
+        threshold: 150000,
+        excessAmount: 0,
+        bannerMessage: null,
+      },
+      dueEntries: [],
+      renewals: [],
+      transactions: [],
+      auditLogs: [],
+    });
+    fixture.detectChanges();
+
+    // Changing payment date triggers live recalculation via preview endpoint
+    component.onPaymentDateChange('2026-12-15');
+    const prevReq = httpMock.expectOne('http://localhost:3000/api/loans/l-ravi/payments/preview');
+    expect(prevReq.request.body).toEqual({ paymentDate: '2026-12-15', amountPaid: 0 });
+    prevReq.flush({ preview: { calculatedTotalInterestDue: 851.61, chargeableDays: 65 } });
+    fixture.detectChanges();
+    expect(component.effectiveInterestDue()).toBe(851.61);
+    expect(component.intAmountPaid()).toBe(851.61);
+
+    // Submit partial payment of 400 -> mode must reset immediately to 'full' with remaining balance 400, and cards stay visible
+    component.onInterestModeChange('partial');
+    component.intAmountPaid.set(400);
+    component.collectInterestPayment();
+
+    const markReq = httpMock.expectOne('http://localhost:3000/api/loans/l-ravi/interest/mark-paid');
+    const afterPartialLoan = {
+      ...initialLoan,
+      interestPaid: 400,
+      outstandingInterest: 400,
+      totalPayable: 20400,
+      totalOutstanding: 20400,
+      lastInterestCalcDate: '2026-12-11',
+      interestPaidThroughDate: '2026-11-11',
+      nextDueDate: '2026-12-11',
+      expectedDueDate: '2026-12-11',
+    };
+    markReq.flush({
+      message: 'Partial interest payment recorded.',
+      loan: afterPartialLoan,
+      transaction: {
+        id: 'tx-p1',
+        receiptNumber: 'RCPT-1',
+        loanId: 'l-ravi',
+        loanCode: 'LN-2026-20K',
+        customerId: 'c1',
+        type: 'repayment',
+        paymentDate: '2026-12-15',
+        calculatedInterest: 851.61,
+        adjustedInterest: 851.61,
+        discount: 0,
+        additionalCharge: 0,
+        roundingDelta: 0,
+        finalInterestPayable: 851.61,
+        amountPaid: 400,
+        allocationMode: 'interest_first',
+        interestAllocated: 400,
+        principalAllocated: 0,
+        outstandingPrincipalAfter: 20000,
+        outstandingInterestAfter: 400,
+        adjustmentReason: '',
+        adminName: 'Admin',
+        adminEmail: '',
+        notes: '',
+        createdAt: '',
+      },
+    });
+    fixture.detectChanges();
+
+    expect(component.interestMode()).toBe('full');
+    expect(component.intAmountPaid()).toBe(400);
+    const html = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(html).toContain('Principal Repayment & Settlement');
+    expect(html).toContain('Loan Lifecycle & Terms');
+    expect(html).toContain('Paid through: 2026-11-11');
+
+    // Silent background reload completes cleanly
+    httpMock.expectOne('http://localhost:3000/api/loans/l-ravi').flush({
+      loan: afterPartialLoan,
+      customer: component.customer(),
+      risk: {
+        riskLevel: 'normal',
+        activeLoanCount: 1,
+        totalActiveOutstandingPrincipal: 20000,
+        totalActiveOutstandingPrincipalPaise: 2000000,
+        threshold: 150000,
+        excessAmount: 0,
+        bannerMessage: null,
+      },
+      dueEntries: [],
+      renewals: [],
+      transactions: [],
+      auditLogs: [],
+    });
+  });
 });

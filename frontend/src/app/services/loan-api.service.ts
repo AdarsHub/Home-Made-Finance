@@ -118,6 +118,7 @@ export interface LoanRecord {
   startDate: string;
   expectedRecoveryDate: string | null;
   lastInterestCalcDate: string;
+  interestPaidThroughDate?: string | null;
   lastPaymentDate: string | null;
   nextDueDate: string | null;
   expectedDueDate?: string | null;
@@ -151,6 +152,7 @@ export interface LoanRecord {
 export interface DueEntryRecord {
   id: string;
   loanId?: string;
+  loanCode?: string;
   sequenceNumber: number;
   dueDate: string;
   expectedInterest: number;
@@ -348,6 +350,14 @@ export class LoanApiService {
 
   getCustomerDashboard(customerId: string): Observable<CustomerDashboardResponse> {
     return this.http.get<CustomerDashboardResponse>(`${this.apiBase}/customers/${customerId}`);
+  }
+
+  deleteCustomer(
+    customerId: string
+  ): Observable<{ message: string; deletedCustomerId: string }> {
+    return this.http.delete<{ message: string; deletedCustomerId: string }>(
+      `${this.apiBase}/customers/${customerId}`
+    );
   }
 
   getLoans(filters?: {

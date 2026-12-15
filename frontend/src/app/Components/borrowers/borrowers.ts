@@ -3,6 +3,7 @@ import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angul
 import { FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { CustomerRecord, LoanApiService } from '../../services/loan-api.service';
 import { RiskLevel, formatInr } from '../../utils/loan-calculator.util';
+import { DeleteCustomerDialog } from '../loan-dialogs/delete-customer-dialog';
 
 @Component({
   imports: [
@@ -18,6 +20,7 @@ import { RiskLevel, formatInr } from '../../utils/loan-calculator.util';
     RouterLink,
     MatCardModule,
     MatButtonModule,
+    MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -28,6 +31,7 @@ import { RiskLevel, formatInr } from '../../utils/loan-calculator.util';
 })
 export class Borrowers implements OnInit {
   private readonly loanApi = inject(LoanApiService);
+  private readonly dialog = inject(MatDialog);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly auth = inject(AuthService);
 
@@ -137,6 +141,46 @@ export class Borrowers implements OnInit {
           this.submitting.set(false);
           this.errorMessage.set(err?.error?.message || 'Failed to register customer.');
         },
+      });
+  }
+
+  canDeleteCustomer(cust: CustomerRecord): boolean {
+    return (
+      cust.summary.activeLoansCount === 0 &&
+      cust.summary.overdueLoansCount === 0 &&
+      cust.summary.totalCurrentPayable <= 0
+    );
+  }
+
+  openDeleteCustomer(cust: CustomerRecord): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    if (!this.canDeleteCustomer(cust)) {
+      this.errorMessage.set(
+        `Cannot delete ${cust.name} while active or unsettled loans exist. Settle or close all loans first.`
+      );
+      return;
+    }
+
+    this.dialog
+      .open(DeleteCustomerDialog, {
+        width: '480px',
+        maxWidth: '95vw',
+        data: {
+          customerId: cust.id,
+          customerName: cust.name,
+          customerCode: cust.customerCode,
+          totalLoans: cust.summary.totalLoans,
+        },
+      })
+      .afterClosed()
+      .subscribe((res) => {
+        if (res?.deletedCustomerId) {
+          this.customers.update((list) =>
+            list.filter((c) => c.id !== res.deletedCustomerId)
+          );
+          this.successMessage.set(res.message);
+        }
       });
   }
 

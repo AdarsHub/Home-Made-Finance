@@ -82,13 +82,16 @@ export class PaymentCollectionComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    const routeLoanId = this.route.snapshot.paramMap.get('loanId');
+    const routeLoanId =
+      this.route.snapshot.paramMap.get('loanId') ??
+      this.route.snapshot.queryParamMap.get('loanId');
+    const routeCustomerId = this.route.snapshot.queryParamMap.get('customerId');
     if (this.isBrowser) {
-      this.loadInitialData(routeLoanId);
+      this.loadInitialData(routeLoanId, routeCustomerId);
     }
   }
 
-  private loadInitialData(routeLoanId: string | null): void {
+  private loadInitialData(routeLoanId: string | null, routeCustomerId: string | null): void {
     this.loading.set(true);
     this.loanApi.getCustomers().subscribe({
       next: (res) => this.customers.set(res.customers),
@@ -104,6 +107,18 @@ export class PaymentCollectionComponent implements OnInit {
           if (match) {
             this.selectedCustomerId.set(match.customerId);
             this.onSelectLoan(match.id);
+            return;
+          }
+        }
+        if (routeCustomerId) {
+          this.onSelectCustomer(routeCustomerId);
+          if (!this.selectedLoanId()) {
+            const firstOpen = res.loans.find(
+              (l) => l.customerId === routeCustomerId && l.status !== 'closed'
+            );
+            if (firstOpen) {
+              this.onSelectLoan(firstOpen.id);
+            }
           }
         }
       },

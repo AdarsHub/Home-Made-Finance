@@ -131,7 +131,7 @@ export function elapsedMonthsAndDays(
   const anchorDate =
     completedMonths > 0 ? addMonthsClamped(fromYmd, completedMonths) : fromYmd;
   const nextBoundary = addMonthsClamped(fromYmd, completedMonths + 1);
-  const cycleDays = Math.max(1, diffDays(anchorDate, nextBoundary));
+  const cycleDays = diffDays(anchorDate, nextBoundary) || 30;
   const extraDays = diffDays(anchorDate, toYmd);
 
   return { completedMonths, extraDays, cycleDays };

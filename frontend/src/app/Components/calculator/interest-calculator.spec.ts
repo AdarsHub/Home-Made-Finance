@@ -43,4 +43,29 @@ describe('InterestCalculator', () => {
     component.method.set('interest_free');
     expect(component.preview().accumulatedInterest).toBe(0);
   });
+
+  it('returns 0 daily and accumulated interest when dates are empty/incomplete or chargeableDays is 0, and pro-rates 65 days accurately', () => {
+    component.principal.set(20000);
+    component.method.set('monthly');
+    component.ratePercent.set(2);
+
+    // 11-10-2026 to 15-12-2026 => 65 days (2 mo + 4 d): 12.90/day, 851.61 accrued
+    component.startDate.set('2026-10-11');
+    component.asOfDate.set('2026-12-15');
+    expect(component.preview().chargeableDays).toBe(65);
+    expect(component.preview().dailyInterest).toBe(12.9);
+    expect(component.preview().accumulatedInterest).toBe(851.61);
+
+    // Incomplete / empty date must return ₹0.00 daily interest (not ₹400)
+    component.asOfDate.set('');
+    expect(component.preview().chargeableDays).toBe(0);
+    expect(component.preview().dailyInterest).toBe(0);
+    expect(component.preview().accumulatedInterest).toBe(0);
+
+    // Same date (0 chargeable days) must also return ₹0.00 daily interest
+    component.asOfDate.set('2026-10-11');
+    expect(component.preview().chargeableDays).toBe(0);
+    expect(component.preview().dailyInterest).toBe(0);
+    expect(component.preview().accumulatedInterest).toBe(0);
+  });
 });

@@ -135,7 +135,12 @@
                 <td>
                   <strong>{{ formatCurrency(loan.totalOutstanding ?? loan.totalPayable) }}</strong>
                 </td>
-                <td>{{ loan.expectedDueDate || loan.nextDueDate || 'Open-ended' }}</td>
+                <td>
+                  <div>{{ loan.expectedDueDate || loan.nextDueDate || 'Open-ended' }}</div>
+                  <div class="muted">
+                    Paid thru: {{ loan.interestPaidThroughDate || loan.startDate }}
+                  </div>
+                </td>
                 <td>{{ daysLabel(loan) }}</td>
                 <td>
                   <span class="due-pill" [class]="due.rowClass">{{ due.dueStatusLabel }}</span>
@@ -145,6 +150,7 @@
                     <button
                       mat-stroked-button
                       type="button"
+                      class="lm-nowrap-btn"
                       [matMenuTriggerFor]="loanActionsMenu"
                     >
                       Actions ▾

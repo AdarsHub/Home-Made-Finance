@@ -1,5 +1,5 @@
 import { CommonModule, DatePipe, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, PLATFORM_ID, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -19,7 +19,10 @@ import {
 } from '../../services/loan-api.service';
 import {
   computeDynamicDueStatus,
+  formatAllocationLabel,
   formatInr,
+  formatPaymentMethodLabel,
+  formatTransactionTypeLabel,
   todayYmd,
 } from '../../utils/loan-calculator.util';
 import { AttachmentViewerDialog } from '../loan-dialogs/attachment-viewer-dialog';
@@ -87,7 +90,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
         <div class="lm-alert success" role="status">{{ actionMessage() }}</div>
       }
 
-      @if (loading()) {
+      @if (loading() && !loan()) {
         <div class="lm-state-card">Loading loan details...</div>
       } @else if (loan(); as l) {
         @let due = dueInfo(l);
@@ -96,7 +99,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
           <article class="lm-kpi-card">
             <span>Original Loan Principal</span>
             <strong>{{ formatCurrency(l.principal) }}</strong>
-            <small>Start: {{ l.startDate }}</small>
+            <small>Start: {{ l.startDate }} · Calc from: {{ l.lastInterestCalcDate }}</small>
           </article>
           <article class="lm-kpi-card">
             <span>Outstanding Principal</span>
@@ -106,12 +109,17 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
           <article class="lm-kpi-card">
             <span>Interest Paid / Outstanding</span>
             <strong>{{ formatCurrency(l.interestPaid) }} / {{ formatCurrency(l.outstandingInterest) }}</strong>
-            <small>Rule: {{ l.interestRuleLabel }}</small>
+            <small>
+              Paid through: {{ l.interestPaidThroughDate || l.startDate }} · {{ l.interestRuleLabel }}
+            </small>
           </article>
           <article class="lm-kpi-card">
             <span>Total Outstanding</span>
             <strong>{{ formatCurrency(l.totalOutstanding ?? l.totalPayable) }}</strong>
-            <span class="due-pill" [class]="due.rowClass">{{ l.dueStatusLabel || due.dueStatusLabel }}</span>
+            <div>
+              <span class="due-pill" [class]="due.rowClass">{{ l.dueStatusLabel || due.dueStatusLabel }}</span>
+              <small style="margin-left: 6px">Due: {{ l.expectedDueDate || l.nextDueDate || 'Open-ended' }}</small>
+            </div>
           </article>
         </section>
 
@@ -121,10 +129,22 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
             <mat-card-header>
               <mat-card-title>Interest Payment Management</mat-card-title>
               <mat-card-subtitle>
-                Collect full, partial, custom, or discounted interest without reducing principal. Next interest period starts from actual payment date.
+                Full settlement advances Paid Through to the payment date and starts the next cycle from then. Partial payments settle completed due periods first, retain unpaid arrears, and recalculate interest up to the selected payment date.
               </mat-card-subtitle>
             </mat-card-header>
             <mat-card-content style="display: grid; gap: 12px; padding-top: 12px">
+              <div class="lm-alert success">
+                Accrued interest as of <strong>{{ intPaymentDate() }}</strong>:
+                <strong>{{ formatCurrency(effectiveInterestDue()) }}</strong>
+                @if (previewChargeableDays() !== null) {
+                  ({{ previewChargeableDays() }} chargeable day(s) since {{ l.lastInterestCalcDate }})
+                }
+                · Paid through: <strong>{{ l.interestPaidThroughDate || l.startDate }}</strong>
+                @if (previewLoading()) {
+                  <span> · Recalculating...</span>
+                }
+              </div>
+
               <div class="lm-form-grid">
                 <mat-form-field appearance="outline">
                   <mat-label>Payment Mode</mat-label>
@@ -133,7 +153,9 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
                     (ngModelChange)="onInterestModeChange($event)"
                     name="interestMode"
                   >
-                    <mat-option value="full">Full Interest ({{ formatCurrency(l.outstandingInterest) }})</mat-option>
+                    <mat-option value="full">
+                      Full Interest ({{ formatCurrency(effectiveInterestDue()) }})
+                    </mat-option>
                     <mat-option value="partial">Partial Interest</mat-option>
                     <mat-option value="custom">Custom Interest Amount</mat-option>
                   </mat-select>
@@ -145,7 +167,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
                     matInput
                     type="date"
                     [ngModel]="intPaymentDate()"
-                    (ngModelChange)="intPaymentDate.set($event)"
+                    (ngModelChange)="onPaymentDateChange($event)"
                     name="intPaymentDate"
                   />
                 </mat-form-field>
@@ -186,7 +208,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
                     min="0"
                     step="0.01"
                     [ngModel]="intDiscount()"
-                    (ngModelChange)="intDiscount.set(+$event || 0)"
+                    (ngModelChange)="onDiscountChange(+$event || 0)"
                     name="intDiscount"
                   />
                 </mat-form-field>
@@ -222,6 +244,120 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
             </mat-card-content>
           </mat-card>
         }
+
+        <!-- Principal Repayment & Settlement Summary -->
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title>Principal Repayment &amp; Settlement</mat-card-title>
+            <mat-card-subtitle>
+              Pay down principal, allocate custom principal/interest split, apply discounts/rounding, or close this loan.
+            </mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content style="padding-top: 12px; display: grid; gap: 12px">
+            <div class="lm-dialog-summary">
+              <div class="row">
+                <span>Outstanding Principal</span>
+                <strong>{{ formatCurrency(l.outstandingPrincipal) }}</strong>
+              </div>
+              <div class="row">
+                <span>Capitalized Interest Balance</span>
+                <strong>{{ formatCurrency(l.capitalizedInterest || 0) }}</strong>
+              </div>
+              <div class="row">
+                <span>Total Principal Repaid So Far</span>
+                <strong>{{ formatCurrency(l.principalPaid) }}</strong>
+              </div>
+              <div class="row">
+                <span>Principal Installments / Renewal Policy</span>
+                <strong>
+                  {{ l.repaymentConfig.allowPrincipalInstallments ? 'Installments Allowed' : 'Lump-sum Only' }}
+                  · {{ l.renewalAllowed !== false ? 'Renewal Enabled' : 'Renewal Disabled' }}
+                </strong>
+              </div>
+            </div>
+            @if (l.status !== 'closed') {
+              <div class="lm-actions">
+                <a mat-flat-button color="primary" [routerLink]="['/collect-payment', l.id]">
+                  Collect Principal / Full Settlement
+                </a>
+                @if (l.renewalAllowed !== false) {
+                  <button mat-stroked-button type="button" (click)="openRenewLoan()">
+                    Renew Loan &amp; Extend Term
+                  </button>
+                }
+              </div>
+            }
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Loan Lifecycle, Terms & Audit History -->
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title>Loan Lifecycle &amp; Terms</mat-card-title>
+            <mat-card-subtitle>
+              Interest configuration, schedule progress, expected return date, and admin audit trail.
+            </mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content style="padding-top: 12px; display: grid; gap: 14px">
+            <div class="lm-dialog-summary">
+              <div class="row">
+                <span>Interest Rule</span>
+                <strong>{{ l.interestRuleLabel }}</strong>
+              </div>
+              <div class="row">
+                <span>Loan Start / Paid Through / Calc From</span>
+                <strong>
+                  {{ l.startDate }} / {{ l.interestPaidThroughDate || l.startDate }} /
+                  {{ l.lastInterestCalcDate }}
+                </strong>
+              </div>
+              <div class="row">
+                <span>Next Interest Due / Expected Return</span>
+                <strong>
+                  {{ l.expectedDueDate || l.nextDueDate || 'Open-ended' }} /
+                  {{ l.expectedRecoveryDate || 'Open-ended' }}
+                </strong>
+              </div>
+              <div class="row">
+                <span>Repayment Allocation &amp; Compounding</span>
+                <strong>
+                  {{ allocationLabel(l.repaymentConfig.defaultAllocation) }} ·
+                  {{ l.interestConfig.allowCapitalizationCompound ? 'Compound Capitalized' : 'Non-Compound' }}
+                </strong>
+              </div>
+            </div>
+
+            @if (dueEntries().length > 0) {
+              <div>
+                <h4 style="margin: 4px 0 8px">Scheduled Due Entries</h4>
+                <div class="lm-table-wrap lm-table-scroll">
+                  <table class="lm-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Due Date</th>
+                        <th>Expected Interest</th>
+                        <th>Paid</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (d of dueEntries(); track d.id) {
+                        <tr>
+                          <td>{{ d.sequenceNumber }}</td>
+                          <td>{{ d.dueDate }}</td>
+                          <td>{{ formatCurrency(d.expectedInterest) }}</td>
+                          <td>{{ formatCurrency(d.paidInterest) }}</td>
+                          <td><span class="status-badge" [class]="d.status">{{ d.status }}</span></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          </mat-card-content>
+        </mat-card>
 
         <!-- Loan Renewal History -->
         <mat-card appearance="outlined">
@@ -299,7 +435,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
                         <strong>{{ t.receiptNumber }}</strong>
                         <div class="muted">{{ t.id }}</div>
                       </td>
-                      <td><span class="status-badge active">{{ t.type }}</span></td>
+                      <td><span class="status-badge active">{{ txTypeLabel(t.type) }}</span></td>
                       <td>
                         <strong>
                           {{
@@ -313,7 +449,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
                           {{ formatCurrency(t.principalAllocated) }}
                         </div>
                       </td>
-                      <td>{{ t.paymentMethod || 'cash' }}</td>
+                      <td>{{ paymentMethodLabel(t.paymentMethod) }}</td>
                       <td>
                         <div>{{ t.adjustmentReason || t.notes || '—' }}</div>
                         <small class="muted">{{ t.adminName }} · {{ t.adminId || t.adminEmail }}</small>
@@ -347,6 +483,7 @@ export class LoanDetailComponent implements OnInit {
   private readonly loanApi = inject(LoanApiService);
   private readonly dialog = inject(MatDialog);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  readonly uploadPair = viewChild(AttachmentUploadPairComponent);
 
   readonly loading = signal(false);
   readonly errorMessage = signal('');
@@ -361,6 +498,9 @@ export class LoanDetailComponent implements OnInit {
   // Inline Interest Payment Management state
   readonly interestMode = signal<'full' | 'partial' | 'custom'>('full');
   readonly intPaymentDate = signal(todayYmd());
+  readonly accruedAsOfSelectedDate = signal<number | null>(null);
+  readonly previewChargeableDays = signal<number | null>(null);
+  readonly previewLoading = signal(false);
   readonly intAmountPaid = signal(0);
   readonly intPaymentMethod = signal<PaymentMethod>('cash');
   readonly intDiscount = signal(0);
@@ -370,17 +510,21 @@ export class LoanDetailComponent implements OnInit {
   readonly submittingInterest = signal(false);
   private interestIdemKey = this.loanApi.generateIdempotencyKey();
 
-  readonly isCustomOrPartial = computed(() => this.interestMode() !== 'full');
+  readonly effectiveInterestDue = computed(
+    () => this.accruedAsOfSelectedDate() ?? this.loan()?.outstandingInterest ?? 0
+  );
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (this.isBrowser && id) {
-      this.loadLoan(id);
+      this.loadLoan(id, false);
     }
   }
 
-  loadLoan(id: string): void {
-    this.loading.set(true);
+  loadLoan(id: string, silent = false): void {
+    if (!silent) {
+      this.loading.set(true);
+    }
     this.errorMessage.set('');
     this.loanApi.getLoanDetail(id).subscribe({
       next: (res) => {
@@ -391,8 +535,8 @@ export class LoanDetailComponent implements OnInit {
         this.transactions.set(res.transactions);
         this.renewals.set(res.renewals ?? []);
         this.auditLogs.set(res.auditLogs ?? []);
-        if (res.loan && this.interestMode() === 'full') {
-          this.intAmountPaid.set(Math.max(0, res.loan.outstandingInterest));
+        if (res.loan && this.interestMode() === 'full' && this.accruedAsOfSelectedDate() === null) {
+          this.intAmountPaid.set(Math.max(0, res.loan.outstandingInterest - this.intDiscount()));
         }
       },
       error: (err) => {
@@ -402,14 +546,47 @@ export class LoanDetailComponent implements OnInit {
     });
   }
 
+  onPaymentDateChange(nextDate: string): void {
+    this.intPaymentDate.set(nextDate);
+    const l = this.loan();
+    if (!l || !nextDate?.trim()) return;
+
+    this.previewLoading.set(true);
+    this.loanApi
+      .previewPayment(l.id, {
+        paymentDate: nextDate.trim(),
+        amountPaid: 0,
+      })
+      .subscribe({
+        next: (res) => {
+          this.previewLoading.set(false);
+          const recalculated = res.preview.calculatedTotalInterestDue;
+          this.accruedAsOfSelectedDate.set(recalculated);
+          this.previewChargeableDays.set(res.preview.chargeableDays);
+          if (this.interestMode() === 'full') {
+            this.intAmountPaid.set(Math.max(0, recalculated - this.intDiscount()));
+          }
+        },
+        error: () => {
+          this.previewLoading.set(false);
+        },
+      });
+  }
+
+  onDiscountChange(discountVal: number): void {
+    this.intDiscount.set(Math.max(0, discountVal));
+    if (this.interestMode() === 'full') {
+      this.intAmountPaid.set(Math.max(0, this.effectiveInterestDue() - this.intDiscount()));
+    }
+  }
+
   onInterestModeChange(mode: 'full' | 'partial' | 'custom'): void {
     this.interestMode.set(mode);
-    const l = this.loan();
-    if (!l) return;
+    const totalDue = this.effectiveInterestDue();
     if (mode === 'full') {
-      this.intAmountPaid.set(Math.max(0, l.outstandingInterest - this.intDiscount()));
+      this.intAmountPaid.set(Math.max(0, totalDue - this.intDiscount()));
     } else if (mode === 'partial') {
-      this.intAmountPaid.set(Math.max(0, Math.round(l.outstandingInterest / 2)));
+      this.intAmountPaid.set(Math.max(0, Math.round((totalDue / 2) * 100) / 100));
     }
   }
 
@@ -449,12 +626,21 @@ export class LoanDetailComponent implements OnInit {
         next: (res) => {
           this.submittingInterest.set(false);
           this.interestIdemKey = this.loanApi.generateIdempotencyKey();
+          if (res.loan) {
+            this.loan.set(res.loan);
+          }
+          // Reset form cleanly to Full Interest mode with remaining balance immediately
+          this.accruedAsOfSelectedDate.set(null);
+          this.previewChargeableDays.set(null);
+          this.interestMode.set('full');
           this.intDiscount.set(0);
           this.intNotes.set('');
+          this.intAmountPaid.set(Math.max(0, res.loan?.outstandingInterest ?? 0));
           this.intPaymentPhoto.set(null);
           this.intTransactionProof.set(null);
+          this.uploadPair()?.reset();
           this.actionMessage.set(res.message);
-          this.loadLoan(l.id);
+          this.loadLoan(l.id, true);
         },
         error: (err) => {
           this.submittingInterest.set(false);
@@ -475,8 +661,12 @@ export class LoanDetailComponent implements OnInit {
       .afterClosed()
       .subscribe((res) => {
         if (res?.loan) {
+          this.loan.set(res.loan);
+          this.accruedAsOfSelectedDate.set(null);
+          this.interestMode.set('full');
+          this.intAmountPaid.set(Math.max(0, res.loan.outstandingInterest));
           this.actionMessage.set(`Loan ${res.loan.loanCode} renewed until ${res.loan.expectedRecoveryDate}.`);
-          this.loadLoan(l.id);
+          this.loadLoan(l.id, true);
         }
       });
   }
@@ -493,8 +683,12 @@ export class LoanDetailComponent implements OnInit {
       .afterClosed()
       .subscribe((res) => {
         if (res?.loan) {
+          this.loan.set(res.loan);
+          this.accruedAsOfSelectedDate.set(null);
+          this.interestMode.set('full');
+          this.intAmountPaid.set(Math.max(0, res.loan.outstandingInterest));
           this.actionMessage.set(`Unpaid interest capitalized onto ${res.loan.loanCode}.`);
-          this.loadLoan(l.id);
+          this.loadLoan(l.id, true);
         }
       });
   }
@@ -511,8 +705,9 @@ export class LoanDetailComponent implements OnInit {
       .afterClosed()
       .subscribe((res) => {
         if (res?.loan) {
+          this.loan.set(res.loan);
           this.actionMessage.set(`Due date updated for ${res.loan.loanCode}.`);
-          this.loadLoan(l.id);
+          this.loadLoan(l.id, true);
         }
       });
   }
@@ -532,6 +727,18 @@ export class LoanDetailComponent implements OnInit {
       outstandingInterest: loan.outstandingInterest,
       totalOutstanding: loan.totalOutstanding ?? loan.totalPayable,
     });
+  }
+
+  allocationLabel(mode?: string | null): string {
+    return formatAllocationLabel(mode);
+  }
+
+  txTypeLabel(type?: string | null): string {
+    return formatTransactionTypeLabel(type);
+  }
+
+  paymentMethodLabel(method?: string | null): string {
+    return formatPaymentMethodLabel(method);
   }
 
   formatCurrency(val: number): string {

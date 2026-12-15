@@ -4,16 +4,23 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   CustomerDashboardResponse,
   LoanApiService,
   LoanRecord,
   TransactionRecord,
 } from '../../services/loan-api.service';
-import { computeDynamicDueStatus, formatInr } from '../../utils/loan-calculator.util';
+import {
+  computeDynamicDueStatus,
+  formatInr,
+  formatInterestMethodLabel,
+  formatPaymentMethodLabel,
+  formatTransactionTypeLabel,
+} from '../../utils/loan-calculator.util';
 import { AttachmentViewerDialog } from '../loan-dialogs/attachment-viewer-dialog';
 import { CapitalizeInterestDialog } from '../loan-dialogs/capitalize-interest-dialog';
+import { DeleteCustomerDialog } from '../loan-dialogs/delete-customer-dialog';
 import { LoanHistoryDialog } from '../loan-dialogs/loan-history-dialog';
 import { MarkInterestPaidDialog } from '../loan-dialogs/mark-interest-paid-dialog';
 import { RenewLoanDialog } from '../loan-dialogs/renew-loan-dialog';
@@ -34,6 +41,7 @@ import { UpdateDueDateDialog } from '../loan-dialogs/update-due-date-dialog';
 })
 export class CustomerDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly loanApi = inject(LoanApiService);
   private readonly dialog = inject(MatDialog);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -181,6 +189,55 @@ export class CustomerDetailComponent implements OnInit {
       maxWidth: '95vw',
       data: { transaction: tx },
     });
+  }
+
+  canDeleteCustomer(d: CustomerDashboardResponse): boolean {
+    return (
+      d.summary.activeLoansCount === 0 &&
+      d.summary.overdueLoansCount === 0 &&
+      d.summary.totalCurrentPayable <= 0
+    );
+  }
+
+  openDeleteCustomer(d: CustomerDashboardResponse): void {
+    this.errorMessage.set('');
+    this.actionMessage.set('');
+    if (!this.canDeleteCustomer(d)) {
+      this.errorMessage.set(
+        'Cannot delete borrower while active or unsettled loans exist. Settle or close all loans first.'
+      );
+      return;
+    }
+
+    this.dialog
+      .open(DeleteCustomerDialog, {
+        width: '480px',
+        maxWidth: '95vw',
+        data: {
+          customerId: d.customer.id,
+          customerName: d.customer.name,
+          customerCode: d.customer.customerCode,
+          totalLoans: d.summary.totalLoans,
+        },
+      })
+      .afterClosed()
+      .subscribe((res) => {
+        if (res?.deletedCustomerId && this.router.config.length > 0) {
+          void this.router.navigate(['/borrowers']);
+        }
+      });
+  }
+
+  interestMethodLabel(method?: string | null): string {
+    return formatInterestMethodLabel(method);
+  }
+
+  txTypeLabel(type?: string | null): string {
+    return formatTransactionTypeLabel(type);
+  }
+
+  paymentMethodLabel(method?: string | null): string {
+    return formatPaymentMethodLabel(method);
   }
 
   openReceipt(tx: TransactionRecord): void {

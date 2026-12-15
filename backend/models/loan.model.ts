@@ -51,6 +51,7 @@ export interface ILoan extends Document {
   startDate: string;
   expectedRecoveryDate: string | null;
   lastInterestCalcDate: string;
+  interestPaidThroughDate?: string | null;
   lastPaymentDate: string | null;
   nextDueDate: string | null;
   status: LoanStatus;
@@ -130,6 +131,7 @@ const loanSchema = new Schema<ILoan>(
     startDate: { type: String, required: true },
     expectedRecoveryDate: { type: String, default: null },
     lastInterestCalcDate: { type: String, required: true },
+    interestPaidThroughDate: { type: String, default: null },
     lastPaymentDate: { type: String, default: null },
     nextDueDate: { type: String, default: null },
     status: { type: String, enum: ['active', 'overdue', 'closed'], default: 'active', index: true },

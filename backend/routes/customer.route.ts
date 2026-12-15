@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { AuthenticatedRequest, requireAdmin } from '../middleware/auth.middleware';
@@ -11,6 +12,7 @@ import { Transaction } from '../models/transaction.model';
 import { toInr } from '../services/interest-calculator.service';
 import { evaluateCustomerRisk } from '../services/risk.service';
 import { isValidEmail, isValidPhone, normalizeEmail, normalizePhone } from '../utils/auth.util';
+import { runInTransaction } from '../utils/db-transaction.util';
 import {
   generateCode,
   serializeAuditLog,
@@ -19,6 +21,7 @@ import {
   serializeRisk,
   serializeTransaction,
 } from '../utils/loan-serializer.util';
+import { ATTACHMENTS_ROOT_DIR, removeDiskFilesSafely } from '../utils/upload.util';
 
 const router = Router();
 
@@ -197,19 +200,35 @@ router.get('/:id', async (req, res) => {
     ]);
 
     const attachmentMap = new Map(attachments.map((a) => [a._id.toString(), a]));
+    const loanMap = new Map(loans.map((l) => [l._id.toString(), l]));
+
+    const filteredDueEntries = dueEntries
+      .map((d) => {
+        const parentLoan = loanMap.get(d.loanId.toString());
+        const isClosedLoan = parentLoan?.status === 'closed';
+        const effectiveStatus =
+          isClosedLoan && ['pending', 'partial', 'overdue'].includes(d.status)
+            ? 'waived'
+            : d.status;
+        return {
+          id: d._id.toString(),
+          loanId: d.loanId.toString(),
+          loanCode: parentLoan?.loanCode ?? '',
+          sequenceNumber: d.sequenceNumber,
+          dueDate: d.dueDate,
+          expectedInterest: toInr(d.expectedInterestPaise),
+          paidInterest: toInr(d.paidInterestPaise),
+          status: effectiveStatus,
+          isClosedLoan,
+        };
+      })
+      .filter((d) => !(d.isClosedLoan && d.status === 'waived' && d.paidInterest <= 0))
+      .map(({ isClosedLoan: _ignored, ...rest }) => rest);
 
     const dashboard = serializeCustomerSummary(customer, loans);
     return res.status(200).json({
       ...dashboard,
-      dueEntries: dueEntries.map((d) => ({
-        id: d._id.toString(),
-        loanId: d.loanId.toString(),
-        sequenceNumber: d.sequenceNumber,
-        dueDate: d.dueDate,
-        expectedInterest: toInr(d.expectedInterestPaise),
-        paidInterest: toInr(d.paidInterestPaise),
-        status: d.status,
-      })),
+      dueEntries: filteredDueEntries,
       transactions: transactions.map((t) => serializeTransaction(t, attachmentMap)),
       renewals: renewals.map(serializeRenewal),
       auditLogs: auditLogs.map(serializeAuditLog),
@@ -275,6 +294,61 @@ router.put('/:id', async (req, res) => {
     });
   } catch (err: any) {
     return res.status(500).json({ message: err.message || 'Failed to update customer.' });
+  }
+});
+
+// DELETE /api/customers/:id (Admin-only: cascade delete borrower only when all loans are closed/settled)
+router.delete('/:id', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid customer ID.' });
+    }
+
+    const customer = await Customer.findById(req.params.id);
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found.' });
+    }
+
+    const loans = await Loan.find({ customerId: customer._id });
+    const hasUnsettledLoans = loans.some(
+      (l) =>
+        l.status !== 'closed' ||
+        l.outstandingPrincipalPaise > 0 ||
+        (l.capitalizedInterestPaise || 0) > 0 ||
+        l.accruedInterestSnapshotPaise > 0
+    );
+
+    if (hasUnsettledLoans) {
+      return res.status(409).json({
+        message:
+          'Cannot delete borrower while active or unsettled loans exist. Settle or close all loans first.',
+      });
+    }
+
+    const attachments = await Attachment.find({ customerId: customer._id });
+    const diskPaths = attachments.map((a) =>
+      path.resolve(ATTACHMENTS_ROOT_DIR, path.basename(a.storagePath))
+    );
+
+    await runInTransaction(async (session) => {
+      const opts = session ? { session } : {};
+      await DueEntry.deleteMany({ customerId: customer._id }, opts);
+      await LoanRenewal.deleteMany({ customerId: customer._id }, opts);
+      await AuditLog.deleteMany({ customerId: customer._id }, opts);
+      await Attachment.deleteMany({ customerId: customer._id }, opts);
+      await Transaction.deleteMany({ customerId: customer._id }, opts);
+      await Loan.deleteMany({ customerId: customer._id }, opts);
+      await Customer.deleteOne({ _id: customer._id }, opts);
+    });
+
+    await removeDiskFilesSafely(diskPaths);
+
+    return res.status(200).json({
+      message: `Borrower ${customer.name} and all settled records deleted successfully.`,
+      deletedCustomerId: customer._id.toString(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({ message: err.message || 'Failed to delete borrower.' });
   }
 });
 

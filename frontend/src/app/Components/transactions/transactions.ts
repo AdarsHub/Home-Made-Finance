@@ -9,7 +9,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { LoanApiService, TransactionRecord } from '../../services/loan-api.service';
-import { formatInr } from '../../utils/loan-calculator.util';
+import {
+  formatInr,
+  formatPaymentMethodLabel,
+  formatTransactionTypeLabel,
+} from '../../utils/loan-calculator.util';
 import { AttachmentViewerDialog } from '../loan-dialogs/attachment-viewer-dialog';
 
 @Component({
@@ -105,6 +109,14 @@ export class Transactions implements OnInit {
       maxWidth: '95vw',
       data: { transaction: tx },
     });
+  }
+
+  txTypeLabel(type?: string | null): string {
+    return formatTransactionTypeLabel(type);
+  }
+
+  paymentMethodLabel(method?: string | null): string {
+    return formatPaymentMethodLabel(method);
   }
 
   formatCurrency(val: number): string {
