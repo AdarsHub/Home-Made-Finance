@@ -96,38 +96,43 @@
         </mat-form-field>
       </div>
 
-      <div class="lm-table-wrap">
+      <div class="lm-table-wrap lm-table-scroll">
         <table class="lm-table">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Receipt #</th>
-              <th>Loan ID</th>
-              <th>Customer</th>
-              <th>Type</th>
+              <th>Date / Receipt</th>
+              <th>Loan / Customer</th>
+              <th>Type / Method</th>
               <th>Amount</th>
               <th>Allocation</th>
               <th>Admin / Reason</th>
-              <th>Attachments / Receipt</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             @for (tx of filteredTransactions(); track tx.id) {
               <tr>
-                <td>{{ tx.paymentDate }}</td>
-                <td><strong>{{ tx.receiptNumber }}</strong></td>
-                <td><a [routerLink]="['/loans', tx.loanId]">{{ tx.loanCode }}</a></td>
-                <td>{{ tx.customerName }}</td>
                 <td>
-                  <span class="status-badge active">{{ tx.type }}</span>
-                  <div class="muted">{{ tx.paymentMethod || 'cash' }}</div>
+                  <div>{{ tx.paymentDate }}</div>
+                  <strong>{{ tx.receiptNumber }}</strong>
+                </td>
+                <td>
+                  <div><a [routerLink]="['/loans', tx.loanId]">{{ tx.loanCode }}</a></div>
+                  <div class="muted">{{ tx.customerName }}</div>
+                </td>
+                <td>
+                  <span class="status-badge active">{{ txTypeLabel(tx.type) }}</span>
+                  <div class="muted">{{ paymentMethodLabel(tx.paymentMethod) }}</div>
                 </td>
                 <td><strong>{{ formatCurrency(tx.amountPaid) }}</strong></td>
-                <td>Int: {{ formatCurrency(tx.interestAllocated) }} · Prin: {{ formatCurrency(tx.principalAllocated) }}</td>
+                <td>
+                  <div>Int: {{ formatCurrency(tx.interestAllocated) }}</div>
+                  <div class="muted">Prin: {{ formatCurrency(tx.principalAllocated) }}</div>
+                </td>
                 <td>
                   <div>{{ tx.adminName }}</div>
-                  @if (tx.adjustmentReason) {
-                    <div class="muted">{{ tx.adjustmentReason }}</div>
+                  @if (tx.adjustmentReason || tx.notes) {
+                    <div class="muted">{{ tx.adjustmentReason || tx.notes }}</div>
                   }
                 </td>
                 <td>
@@ -143,7 +148,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="empty-cell">
+                <td colspan="7" class="empty-cell">
                   {{ loading() ? 'Loading transactions...' : 'No transactions found.' }}
                 </td>
               </tr>

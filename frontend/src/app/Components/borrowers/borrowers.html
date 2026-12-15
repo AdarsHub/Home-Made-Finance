@@ -160,6 +160,15 @@
                     <a mat-flat-button color="primary" [routerLink]="['/new-loan']" [queryParams]="{ customerId: cust.id }">
                       + Loan
                     </a>
+                    <button
+                      mat-stroked-button
+                      color="warn"
+                      type="button"
+                      [attr.title]="canDeleteCustomer(cust) ? 'Delete settled borrower' : 'Settle all active loans first'"
+                      (click)="openDeleteCustomer(cust)"
+                    >
+                      Delete
+                    </button>
                   </div>
                 </td>
               </tr>

@@ -76,6 +76,68 @@ export function formatInr(amount: number): string {
   }).format(Number.isFinite(amount) ? amount : 0);
 }
 
+export function formatAllocationLabel(mode?: AllocationMode | string | null): string {
+  switch (mode) {
+    case 'interest_first':
+      return 'Interest First';
+    case 'principal_first':
+      return 'Principal First';
+    case 'custom':
+      return 'Custom Allocation';
+    default:
+      return mode || 'Interest First';
+  }
+}
+
+export function formatInterestMethodLabel(method?: InterestMethod | string | null): string {
+  switch (method) {
+    case 'monthly':
+      return 'Monthly Interest';
+    case 'daily_period':
+      return 'Daily / Period Fixed';
+    case 'custom':
+      return 'Custom Rule';
+    case 'interest_free':
+      return 'Interest-Free';
+    default:
+      return method || 'Custom';
+  }
+}
+
+export function formatPaymentMethodLabel(method?: string | null): string {
+  switch (method) {
+    case 'cash':
+      return 'Cash';
+    case 'upi':
+      return 'UPI';
+    case 'bank_transfer':
+      return 'Bank Transfer';
+    case 'cheque':
+      return 'Cheque';
+    case 'other':
+      return 'Other';
+    default:
+      return 'Cash';
+  }
+}
+
+export function formatTransactionTypeLabel(type?: string | null): string {
+  switch (type) {
+    case 'disbursement':
+      return 'Disbursement';
+    case 'repayment':
+      return 'Repayment';
+    case 'adjustment':
+      return 'Adjustment';
+    case 'capitalization':
+      return 'Capitalization';
+    case 'renewal':
+      return 'Loan Renewal';
+    default:
+      return type || 'Transaction';
+  }
+}
+
 export const BUSINESS_TIMEZONE = 'Asia/Kolkata';
 
 export function todayYmd(): string {

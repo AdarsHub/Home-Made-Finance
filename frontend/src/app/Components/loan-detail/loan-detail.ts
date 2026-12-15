@@ -19,7 +19,10 @@ import {
 } from '../../services/loan-api.service';
 import {
   computeDynamicDueStatus,
+  formatAllocationLabel,
   formatInr,
+  formatPaymentMethodLabel,
+  formatTransactionTypeLabel,
   todayYmd,
 } from '../../utils/loan-calculator.util';
 import { AttachmentViewerDialog } from '../loan-dialogs/attachment-viewer-dialog';
@@ -318,7 +321,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
               <div class="row">
                 <span>Repayment Allocation &amp; Compounding</span>
                 <strong>
-                  {{ l.repaymentConfig.defaultAllocation }} ·
+                  {{ allocationLabel(l.repaymentConfig.defaultAllocation) }} ·
                   {{ l.interestConfig.allowCapitalizationCompound ? 'Compound Capitalized' : 'Non-Compound' }}
                 </strong>
               </div>
@@ -432,7 +435,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
                         <strong>{{ t.receiptNumber }}</strong>
                         <div class="muted">{{ t.id }}</div>
                       </td>
-                      <td><span class="status-badge active">{{ t.type }}</span></td>
+                      <td><span class="status-badge active">{{ txTypeLabel(t.type) }}</span></td>
                       <td>
                         <strong>
                           {{
@@ -446,7 +449,7 @@ import { AttachmentUploadPairComponent } from '../shared/attachment-upload-pair'
                           {{ formatCurrency(t.principalAllocated) }}
                         </div>
                       </td>
-                      <td>{{ t.paymentMethod || 'cash' }}</td>
+                      <td>{{ paymentMethodLabel(t.paymentMethod) }}</td>
                       <td>
                         <div>{{ t.adjustmentReason || t.notes || '—' }}</div>
                         <small class="muted">{{ t.adminName }} · {{ t.adminId || t.adminEmail }}</small>
@@ -724,6 +727,18 @@ export class LoanDetailComponent implements OnInit {
       outstandingInterest: loan.outstandingInterest,
       totalOutstanding: loan.totalOutstanding ?? loan.totalPayable,
     });
+  }
+
+  allocationLabel(mode?: string | null): string {
+    return formatAllocationLabel(mode);
+  }
+
+  txTypeLabel(type?: string | null): string {
+    return formatTransactionTypeLabel(type);
+  }
+
+  paymentMethodLabel(method?: string | null): string {
+    return formatPaymentMethodLabel(method);
   }
 
   formatCurrency(val: number): string {

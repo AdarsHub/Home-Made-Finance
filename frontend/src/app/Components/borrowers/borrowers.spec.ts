@@ -106,4 +106,60 @@ describe('Borrowers', () => {
     component.riskFilter.set('high_risk');
     expect(component.filteredCustomers().map((c) => c.name)).toEqual(['Customer A']);
   });
+
+  it('blocks deletion when active loans exist and allows deleting settled borrowers via LoanApiService', () => {
+    httpMock.expectOne('http://localhost:3000/api/customers').flush({ count: 0, customers: [] });
+
+    const activeCustomer = {
+      id: 'c-act',
+      customerCode: 'CUST-1',
+      name: 'Active User',
+      phone: '9876543210',
+      address: 'Hyd',
+      createdAt: '',
+      summary: {
+        totalLoans: 1,
+        activeLoansCount: 1,
+        overdueLoansCount: 0,
+        closedLoansCount: 0,
+        totalPrincipalBorrowed: 10000,
+        totalOutstandingPrincipal: 10000,
+        totalInterestOutstanding: 200,
+        totalPaid: 0,
+        totalCurrentPayable: 10200,
+      },
+      risk: {
+        riskLevel: 'normal' as const,
+        activeLoanCount: 1,
+        totalActiveOutstandingPrincipal: 10000,
+        totalActiveOutstandingPrincipalPaise: 1000000,
+        threshold: 150000,
+        excessAmount: 0,
+        bannerMessage: null,
+      },
+    };
+    expect(component.canDeleteCustomer(activeCustomer)).toBe(false);
+    component.openDeleteCustomer(activeCustomer);
+    expect(component.errorMessage()).toContain('active or unsettled loans exist');
+
+    const settledCustomer = {
+      ...activeCustomer,
+      id: 'c-set',
+      summary: {
+        ...activeCustomer.summary,
+        activeLoansCount: 0,
+        closedLoansCount: 1,
+        totalOutstandingPrincipal: 0,
+        totalInterestOutstanding: 0,
+        totalCurrentPayable: 0,
+      },
+      risk: {
+        ...activeCustomer.risk,
+        activeLoanCount: 0,
+        totalActiveOutstandingPrincipal: 0,
+        totalActiveOutstandingPrincipalPaise: 0,
+      },
+    };
+    expect(component.canDeleteCustomer(settledCustomer)).toBe(true);
+  });
 });

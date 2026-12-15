@@ -443,6 +443,31 @@ async function testRouteIntegration() {
   };
   (Customer as any).findById = async (id: string) =>
     customers.find((c) => c._id.toString() === id) ?? null;
+  (Customer as any).deleteOne = async (filter: any) => {
+    const id = filter?._id?.toString();
+    const idx = customers.findIndex((c) => c._id.toString() === id);
+    if (idx !== -1) customers.splice(idx, 1);
+    return { deletedCount: idx !== -1 ? 1 : 0 };
+  };
+
+  const removeByCustomerId = (arr: any[], filter: any) => {
+    const cid = filter?.customerId?.toString();
+    if (!cid) return { deletedCount: 0 };
+    let count = 0;
+    for (let i = arr.length - 1; i >= 0; i -= 1) {
+      if (arr[i].customerId?.toString() === cid) {
+        arr.splice(i, 1);
+        count += 1;
+      }
+    }
+    return { deletedCount: count };
+  };
+  (Loan as any).deleteMany = async (f: any) => removeByCustomerId(loans, f);
+  (DueEntry as any).deleteMany = async (f: any) => removeByCustomerId(dues, f);
+  (Transaction as any).deleteMany = async (f: any) => removeByCustomerId(txs, f);
+  (AuditLog as any).deleteMany = async (f: any) => removeByCustomerId(auditLogs, f);
+  (LoanRenewal as any).deleteMany = async (f: any) => removeByCustomerId(renewals, f);
+  (Attachment as any).deleteMany = async (f: any) => removeByCustomerId(attachments, f);
 
   (Loan as any).create = async (dataOrArr: any) => {
     const isArr = Array.isArray(dataOrArr);
@@ -976,6 +1001,87 @@ async function testRouteIntegration() {
   );
   assert.equal(futurePreviewRes.status, 200);
   assert.equal(futurePreviewRes.data.preview.calculatedTotalInterestDue, 451.61);
+
+  // 12. Borrower deletion guardrail + full settlement waives future DueEntry rows + cascade delete
+  const delCustRes = await invokeApp(
+    app,
+    'POST',
+    '/api/customers',
+    { name: 'Settled Borrower', phone: '9000011111', address: 'Vizag' },
+    authHeaders
+  );
+  assert.equal(delCustRes.status, 201);
+  const delCustId = delCustRes.data.customer.id;
+
+  const tempLoanRes = await invokeApp(
+    app,
+    'POST',
+    '/api/loans',
+    {
+      customerId: delCustId,
+      principal: 10000,
+      startDate: '2026-10-11',
+      interestConfig: { method: 'monthly', ratePercent: 2, principalBasis: 'original_principal' },
+      repaymentConfig: { collectionMode: 'mandatory_monthly', interestMandatory: true },
+    },
+    authHeaders
+  );
+  assert.equal(tempLoanRes.status, 201);
+  const tempLoanId = tempLoanRes.data.loan.id;
+
+  // Cannot delete borrower while active loan exists (409)
+  const blockedDelete = await invokeApp(
+    app,
+    'DELETE',
+    `/api/customers/${delCustId}`,
+    undefined,
+    authHeaders
+  );
+  assert.equal(blockedDelete.status, 409);
+
+  // Settle full loan -> remaining future Pending DueEntry rows must be waived and excluded from Customer Dashboard
+  const settleRes = await invokeApp(
+    app,
+    'POST',
+    `/api/loans/${tempLoanId}/payments`,
+    { paymentDate: '2026-12-11', amountPaid: 10400, allocationMode: 'interest_first' },
+    authHeaders
+  );
+  assert.equal(settleRes.status, 201);
+  assert.equal(settleRes.data.loan.status, 'closed');
+
+  const settledDash = await invokeApp(
+    app,
+    'GET',
+    `/api/customers/${delCustId}`,
+    undefined,
+    authHeaders
+  );
+  assert.equal(settledDash.status, 200);
+  assert.equal(
+    settledDash.data.dueEntries.filter((d: any) => d.status === 'pending').length,
+    0
+  );
+
+  // Now deleting settled borrower succeeds and removes all associated records
+  const allowedDelete = await invokeApp(
+    app,
+    'DELETE',
+    `/api/customers/${delCustId}`,
+    undefined,
+    authHeaders
+  );
+  assert.equal(allowedDelete.status, 200);
+  assert.equal(allowedDelete.data.deletedCustomerId, delCustId);
+
+  const afterDeleteDash = await invokeApp(
+    app,
+    'GET',
+    `/api/customers/${delCustId}`,
+    undefined,
+    authHeaders
+  );
+  assert.equal(afterDeleteDash.status, 404);
 }
 
 async function main() {

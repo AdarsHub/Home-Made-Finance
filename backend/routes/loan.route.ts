@@ -462,14 +462,23 @@ router.get('/:id', async (req, res) => {
           }
         : null,
       risk: serializeRisk(evaluateCustomerRisk(customerLoans)),
-      dueEntries: dueEntries.map((d) => ({
-        id: d._id.toString(),
-        sequenceNumber: d.sequenceNumber,
-        dueDate: d.dueDate,
-        expectedInterest: toInr(d.expectedInterestPaise),
-        paidInterest: toInr(d.paidInterestPaise),
-        status: d.status,
-      })),
+      dueEntries: dueEntries
+        .map((d) => {
+          const effectiveStatus =
+            loan.status === 'closed' && ['pending', 'partial', 'overdue'].includes(d.status)
+              ? 'waived'
+              : d.status;
+          return {
+            id: d._id.toString(),
+            loanCode: loan.loanCode,
+            sequenceNumber: d.sequenceNumber,
+            dueDate: d.dueDate,
+            expectedInterest: toInr(d.expectedInterestPaise),
+            paidInterest: toInr(d.paidInterestPaise),
+            status: effectiveStatus,
+          };
+        })
+        .filter((d) => !(loan.status === 'closed' && d.status === 'waived' && d.paidInterest <= 0)),
       transactions: transactions.map((t) => serializeTransaction(t, attachmentMap)),
       renewals: renewals.map(serializeRenewal),
       attachments: attachments.map(serializeAttachment),
@@ -1307,6 +1316,15 @@ router.post(
         if (preview.nextStatus === 'closed') {
           loan.interestPaidThroughDate = preview.paymentDate;
           loan.nextDueDate = null;
+          const remainingOpenDues = await DueEntry.find({
+            loanId: loan._id,
+            status: { $in: ['pending', 'partial', 'overdue'] },
+          }).sort({ sequenceNumber: 1 });
+          for (const entry of remainingOpenDues) {
+            entry.status =
+              entry.paidInterestPaise >= entry.expectedInterestPaise ? 'paid' : 'waived';
+            await entry.save(session ? { session } : undefined);
+          }
         } else if (preview.interestAllocatedPaise > 0 || preview.discountPaise > 0) {
           await reconcileDueEntriesAndPaidThrough({
             loan,

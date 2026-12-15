@@ -936,25 +936,26 @@ tr:hover .borrower-avatar {
 .lm-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .lm-table th {
   text-align: left;
-  padding: 12px 14px;
-  font-size: 12px;
+  padding: 10px 10px;
+  font-size: 11.5px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: #64748b;
   border-bottom: 1px solid #e2e8f0;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .lm-table td {
-  padding: 12px 14px;
+  padding: 10px 10px;
   border-bottom: 1px solid #f1f5f9;
   color: #1e293b;
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .lm-form-grid {
