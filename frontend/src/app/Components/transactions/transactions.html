@@ -1,14 +1,35 @@
 <div class="lm-page transactions-page">
   <header class="lm-header">
     <div>
-      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
-      <p class="eyebrow">IMMUTABLE LEDGER</p>
-      <h1>Transactions</h1>
+      <p class="lm-breadcrumb">
+        <a routerLink="/dashboard">Workspace</a>
+        <span>/</span>
+        <span>Transactions</span>
+      </p>
+      <div class="lm-title-row">
+        <h1>Transactions</h1>
+        <span class="lm-badge-mint">
+          <span class="dot" aria-hidden="true"></span>
+          Immutable Ledger
+        </span>
+      </div>
       <p class="page-description">Date-wise disbursements, repayments, allocations, and admin adjustments.</p>
     </div>
+
     <div class="lm-actions">
-      <a mat-stroked-button routerLink="/collect-payment">Collect Payment</a>
-      <a mat-flat-button color="primary" routerLink="/new-loan">+ New Loan</a>
+      <button
+        type="button"
+        class="lm-btn-outline"
+        [disabled]="filteredTransactions().length === 0"
+        (click)="exportCsv()"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
+        </svg>
+        Export CSV
+      </button>
+      <a class="lm-btn-mint" routerLink="/collect-payment">Collect Payment</a>
+      <a class="lm-btn-emerald" routerLink="/new-loan">+ New Loan</a>
     </div>
   </header>
 
@@ -18,26 +39,94 @@
 
   <section class="lm-kpi-grid" aria-label="Transaction summary">
     <article class="lm-kpi-card">
-      <span>Total Entries</span>
+      <div class="lm-kpi-top">
+        <span>Total Entries</span>
+        <span class="lm-kpi-badge">100% Verified</span>
+      </div>
       <strong>{{ transactions().length }}</strong>
       <small>Immutable audit records</small>
     </article>
+
     <article class="lm-kpi-card">
-      <span>Total Collected</span>
+      <div class="lm-kpi-top">
+        <span>Total Collected</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" aria-hidden="true">
+          <path d="M4 17 9 12l4 4 7-9" />
+          <path d="M15 7h5v5" />
+        </svg>
+      </div>
       <strong>{{ formatCurrency(totalCollected()) }}</strong>
       <small>Repayments recorded</small>
     </article>
+
     <article class="lm-kpi-card">
-      <span>Total Disbursed</span>
+      <div class="lm-kpi-top">
+        <span>Total Disbursed</span>
+      </div>
       <strong>{{ formatCurrency(totalDisbursed()) }}</strong>
       <small>Loans issued</small>
     </article>
+
     <article class="lm-kpi-card">
-      <span>Admin Adjustments</span>
+      <div class="lm-kpi-top">
+        <span>Admin Adjustments</span>
+      </div>
       <strong>{{ adjustedCount() }}</strong>
       <small>With reason logged</small>
     </article>
   </section>
+
+  <!-- Quick Filter Chips -->
+  <div class="lm-chip-row" role="group" aria-label="Quick transaction filters">
+    <button
+      type="button"
+      class="lm-chip"
+      [class.active]="typeFilter() === 'all' && methodFilter() === 'all'"
+      (click)="setTypeChip('all')"
+    >
+      All Transactions ({{ transactions().length }})
+    </button>
+    <button
+      type="button"
+      class="lm-chip"
+      [class.active]="typeFilter() === 'repayment'"
+      (click)="setTypeChip('repayment')"
+    >
+      Repayments ({{ repaymentCount() }})
+    </button>
+    <button
+      type="button"
+      class="lm-chip"
+      [class.active]="typeFilter() === 'disbursement'"
+      (click)="setTypeChip('disbursement')"
+    >
+      Disbursements ({{ disbursementCount() }})
+    </button>
+    <button
+      type="button"
+      class="lm-chip"
+      [class.active]="typeFilter() === 'adjustment'"
+      (click)="setTypeChip('adjustment')"
+    >
+      Admin Adjustments ({{ adjustedCount() }})
+    </button>
+    <button
+      type="button"
+      class="lm-chip"
+      [class.active]="methodFilter() === 'cash'"
+      (click)="toggleMethodChip('cash')"
+    >
+      Cash
+    </button>
+    <button
+      type="button"
+      class="lm-chip"
+      [class.active]="methodFilter() === 'upi'"
+      (click)="toggleMethodChip('upi')"
+    >
+      UPI
+    </button>
+  </div>
 
   @if (selectedReceipt(); as r) {
     <mat-card appearance="outlined" class="receipt-card">
@@ -46,116 +135,256 @@
           <p class="eyebrow">PAYMENT RECEIPT</p>
           <h2>{{ r.receiptNumber }} ({{ r.loanCode }})</h2>
         </div>
-        <button mat-stroked-button type="button" (click)="selectedReceipt.set(null)">Close</button>
+        <div class="lm-actions">
+          @if (r.paymentPhoto || r.transactionProof) {
+            <button mat-stroked-button color="primary" type="button" (click)="openAttachments(r)">
+              View Photos / Proof
+            </button>
+          }
+          <button mat-stroked-button type="button" (click)="selectedReceipt.set(null)">Close</button>
+        </div>
       </div>
       <div class="lm-preview-row"><span>Customer</span><strong>{{ r.customerName }}</strong></div>
       <div class="lm-preview-row"><span>Date</span><strong>{{ r.paymentDate }}</strong></div>
+      <div class="lm-preview-row">
+        <span>Type / Method</span>
+        <strong>{{ txTypeLabel(r.type) }} · {{ paymentMethodLabel(r.paymentMethod) }}</strong>
+      </div>
       <div class="lm-preview-row"><span>Amount</span><strong>{{ formatCurrency(r.amountPaid) }}</strong></div>
-      <div class="lm-preview-row"><span>Calculated / Final Interest</span><strong>{{ formatCurrency(r.calculatedInterest) }} / {{ formatCurrency(r.finalInterestPayable) }}</strong></div>
-      <div class="lm-preview-row"><span>Interest / Principal Allocated</span><strong>{{ formatCurrency(r.interestAllocated) }} / {{ formatCurrency(r.principalAllocated) }}</strong></div>
+      <div class="lm-preview-row">
+        <span>Calculated / Final Interest</span>
+        <strong>{{ formatCurrency(r.calculatedInterest) }} / {{ formatCurrency(r.finalInterestPayable) }}</strong>
+      </div>
+      <div class="lm-preview-row">
+        <span>Interest / Principal Allocated</span>
+        <strong>{{ formatCurrency(r.interestAllocated) }} / {{ formatCurrency(r.principalAllocated) }}</strong>
+      </div>
       <div class="lm-preview-row"><span>Admin</span><strong>{{ r.adminName }} ({{ r.adminEmail }})</strong></div>
-      @if (r.adjustmentReason) {
-        <div class="lm-preview-row"><span>Adjustment Reason</span><strong>{{ r.adjustmentReason }}</strong></div>
+      @if (r.adjustmentReason || r.notes) {
+        <div class="lm-preview-row">
+          <span>Reason / Notes</span>
+          <strong>{{ r.adjustmentReason || r.notes }}</strong>
+        </div>
       }
     </mat-card>
   }
 
-  <mat-card appearance="outlined">
-    <mat-card-content>
-      <div class="filter-bar">
-        <mat-form-field appearance="outline" class="search-field">
-          <mat-label>Search receipt #, Loan ID, customer, or reason</mat-label>
-          <input
-            matInput
-            name="txSearch"
-            [ngModel]="searchTerm()"
-            (ngModelChange)="searchTerm.set($event)"
-          />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Type</mat-label>
-          <mat-select name="txType" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
-            <mat-option value="all">All types</mat-option>
-            <mat-option value="repayment">Repayment</mat-option>
-            <mat-option value="disbursement">Disbursement</mat-option>
-            <mat-option value="renewal">Renewal</mat-option>
-            <mat-option value="capitalization">Capitalization</mat-option>
-            <mat-option value="adjustment">Adjustment</mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>From Date</mat-label>
-          <input matInput type="date" name="fromDate" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>To Date</mat-label>
-          <input matInput type="date" name="toDate" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" />
-        </mat-form-field>
+  <!-- Clean Ledger Card -->
+  <section class="lm-surface-card">
+    <div class="lm-toolbar">
+      <div class="lm-search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          name="txSearch"
+          placeholder="Search receipt #, Loan ID, customer, or reason..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="onSearchChange($event)"
+        />
       </div>
 
-      <div class="lm-table-wrap lm-table-scroll">
-        <table class="lm-table">
-          <thead>
+      <select
+        class="lm-select-clean"
+        name="txType"
+        aria-label="Filter by transaction type"
+        [ngModel]="typeFilter()"
+        (ngModelChange)="onTypeSelect($event)"
+      >
+        <option value="all">Type: All Types</option>
+        <option value="repayment">Type: Repayments</option>
+        <option value="disbursement">Type: Disbursements</option>
+        <option value="renewal">Type: Renewals</option>
+        <option value="capitalization">Type: Capitalization</option>
+        <option value="adjustment">Type: Adjustments</option>
+      </select>
+
+      <button
+        type="button"
+        class="lm-btn-outline"
+        (click)="showExtraFilters.set(!showExtraFilters())"
+      >
+        {{ dateRangeLabel() }}
+      </button>
+
+      <button
+        type="button"
+        class="lm-btn-outline"
+        (click)="showExtraFilters.set(!showExtraFilters())"
+      >
+        Filters
+      </button>
+    </div>
+
+    @if (showExtraFilters()) {
+      <div class="extra-filters-row">
+        <label class="date-input-group">
+          <span>From</span>
+          <input
+            type="date"
+            name="fromDate"
+            [ngModel]="fromDate()"
+            (ngModelChange)="fromDate.set($event); pageIndex.set(0)"
+          />
+        </label>
+        <label class="date-input-group">
+          <span>To</span>
+          <input
+            type="date"
+            name="toDate"
+            [ngModel]="toDate()"
+            (ngModelChange)="toDate.set($event); pageIndex.set(0)"
+          />
+        </label>
+        <select
+          class="lm-select-clean"
+          name="methodSelect"
+          aria-label="Filter by payment method"
+          [ngModel]="methodFilter()"
+          (ngModelChange)="methodFilter.set($event); pageIndex.set(0)"
+        >
+          <option value="all">Method: All</option>
+          <option value="cash">Method: Cash</option>
+          <option value="upi">Method: UPI</option>
+          <option value="bank_transfer">Method: Bank Transfer</option>
+          <option value="cheque">Method: Cheque</option>
+          <option value="other">Method: Other</option>
+        </select>
+        <button type="button" class="lm-btn-outline" (click)="clearFilters()">Reset</button>
+      </div>
+    }
+
+    <div class="lm-table-wrap lm-table-scroll">
+      <table class="lm-table ledger-table">
+        <thead>
+          <tr>
+            <th>Date &amp; Receipt</th>
+            <th>Loan &amp; Customer</th>
+            <th>Type &amp; Method</th>
+            <th>Amount</th>
+            <th>Allocation</th>
+            <th>Admin &amp; Reason</th>
+            <th style="text-align: right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tx of paginatedTransactions(); track tx.id) {
             <tr>
-              <th>Date / Receipt</th>
-              <th>Loan / Customer</th>
-              <th>Type / Method</th>
-              <th>Amount</th>
-              <th>Allocation</th>
-              <th>Admin / Reason</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (tx of filteredTransactions(); track tx.id) {
-              <tr>
-                <td>
-                  <div>{{ tx.paymentDate }}</div>
-                  <strong>{{ tx.receiptNumber }}</strong>
-                </td>
-                <td>
-                  <div><a [routerLink]="['/loans', tx.loanId]">{{ tx.loanCode }}</a></div>
-                  <div class="muted">{{ tx.customerName }}</div>
-                </td>
-                <td>
-                  <span class="status-badge active">{{ txTypeLabel(tx.type) }}</span>
-                  <div class="muted">{{ paymentMethodLabel(tx.paymentMethod) }}</div>
-                </td>
-                <td><strong>{{ formatCurrency(tx.amountPaid) }}</strong></td>
-                <td>
-                  <div>Int: {{ formatCurrency(tx.interestAllocated) }}</div>
-                  <div class="muted">Prin: {{ formatCurrency(tx.principalAllocated) }}</div>
-                </td>
-                <td>
-                  <div>{{ tx.adminName }}</div>
+              <td>
+                <div class="primary-cell">{{ tx.paymentDate }}</div>
+                <div class="sub-cell">{{ tx.receiptNumber }}</div>
+              </td>
+              <td>
+                <a class="loan-link" [routerLink]="['/loans', tx.loanId]">{{ tx.loanCode }}</a>
+                <div class="sub-cell">{{ tx.customerName }}</div>
+              </td>
+              <td>
+                <div class="badge-pair">
+                  <span class="tx-type-badge" [class]="tx.type">{{ txTypeLabel(tx.type) }}</span>
+                  <span class="tx-method-pill">{{ paymentMethodLabel(tx.paymentMethod) }}</span>
+                </div>
+              </td>
+              <td>
+                <strong class="amount-num">{{ formatCurrency(tx.amountPaid) }}</strong>
+              </td>
+              <td>
+                <span class="alloc-line">
+                  Int: {{ formatCurrency(tx.interestAllocated) }} · Prin:
+                  {{ formatCurrency(tx.principalAllocated) }}
+                </span>
+              </td>
+              <td>
+                <span class="admin-line">
+                  {{ tx.adminName }}
                   @if (tx.adjustmentReason || tx.notes) {
-                    <div class="muted">{{ tx.adjustmentReason || tx.notes }}</div>
+                    · {{ tx.adjustmentReason || tx.notes }}
                   }
-                </td>
-                <td>
-                  <div class="lm-actions">
-                    <button mat-stroked-button type="button" (click)="selectedReceipt.set(tx)">View</button>
+                </span>
+              </td>
+              <td style="text-align: right">
+                <div class="action-pair">
+                  <button
+                    type="button"
+                    class="row-view-btn"
+                    (click)="selectedReceipt.set(tx)"
+                  >
+                    View
+                  </button>
+                  <button
+                    type="button"
+                    class="row-more-btn"
+                    aria-label="More transaction actions"
+                    [matMenuTriggerFor]="txRowMenu"
+                  >
+                    ⋯
+                  </button>
+                  <mat-menu #txRowMenu="matMenu">
+                    <button mat-menu-item type="button" (click)="selectedReceipt.set(tx)">
+                      View Receipt
+                    </button>
                     @if (tx.paymentPhoto || tx.transactionProof) {
-                      <button mat-stroked-button color="primary" type="button" (click)="openAttachments(tx)">
-                        Photos
+                      <button mat-menu-item type="button" (click)="openAttachments(tx)">
+                        View Attachments
                       </button>
                     }
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="7" class="empty-cell">
-                  {{ loading() ? 'Loading transactions...' : 'No transactions found.' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                    <a mat-menu-item [routerLink]="['/loans', tx.loanId]">
+                      Open Loan Details
+                    </a>
+                  </mat-menu>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty-cell">
+                {{ loading() ? 'Loading transactions...' : 'No transactions found.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="lm-pagination">
+      <span>
+        Showing {{ pageStartItem() }}–{{ pageEndItem() }} of {{ filteredTransactions().length }} records
+      </span>
+
+      <div class="lm-page-controls">
+        <button
+          type="button"
+          class="lm-page-btn"
+          [disabled]="safePageIndex() === 0"
+          aria-label="Previous page"
+          (click)="prevPage()"
+        >
+          ‹
+        </button>
+        <span>Page {{ safePageIndex() + 1 }} of {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="lm-page-btn"
+          [disabled]="safePageIndex() + 1 >= totalPages()"
+          aria-label="Next page"
+          (click)="nextPage()"
+        >
+          ›
+        </button>
       </div>
-    </mat-card-content>
-  </mat-card>
+
+      <select
+        class="lm-select-clean"
+        style="height: 30px; font-size: 12px"
+        aria-label="Rows per page"
+        [ngModel]="pageSize()"
+        (ngModelChange)="onPageSizeChange($event)"
+      >
+        <option [ngValue]="10">10 / page</option>
+        <option [ngValue]="25">25 / page</option>
+        <option [ngValue]="50">50 / page</option>
+      </select>
+    </div>
+  </section>
 </div>

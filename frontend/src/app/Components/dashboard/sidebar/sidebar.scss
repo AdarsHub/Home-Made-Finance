@@ -1,6 +1,6 @@
-$sidebar-background: #111c32;
-$sidebar-text: #aab5c8;
-$sidebar-highlight: #78a7ff;
+$rail-bg: #0f172a;
+$rail-text: #94a3b8;
+$emerald: #10b981;
 
 .sidebar {
   position: fixed;
@@ -8,250 +8,216 @@ $sidebar-highlight: #78a7ff;
   inset: 0 auto auto 0;
   display: flex;
   flex-direction: column;
-  width: 250px;
-  height: 100vh;
+  align-items: center;
+  width: 96px;
   height: 100dvh;
-  min-height: 0;
-  padding: 27px 15px 16px;
-  color: $sidebar-text;
-  background: $sidebar-background;
-  box-shadow: 8px 0 30px rgb(13 27 50 / 8%);
+  padding: 16px 8px;
+  color: $rail-text;
+  background: $rail-bg;
+  border-right: 1px solid #1e293b;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow-x: visible;
 }
 
 .brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 11px;
-  padding: 0 12px;
-  margin-bottom: 24px;
-  color: #f7f9fc;
+  gap: 6px;
+  margin-bottom: 18px;
+  color: #f8fafc;
   text-decoration: none;
 }
 
 .brand-mark {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   place-items: center;
   border-radius: 11px;
-  background: #3478f6;
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 6px 16px -4px rgb(16 185 129 / 45%);
 
   svg {
-    width: 22px;
+    width: 21px;
     fill: none;
     stroke: #fff;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 1.8;
+    stroke-width: 2;
   }
 }
 
 .brand-name {
-  font-size: 19px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: -.5px;
+  letter-spacing: -0.02em;
+  text-align: center;
+  line-height: 1.1;
 
   span {
-    color: $sidebar-highlight;
+    color: #34d399;
   }
 }
 
 .nav-label {
-  padding: 0 13px;
-  margin-bottom: 12px;
-  color: #73819a;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.3px;
-  text-transform: uppercase;
+  display: none;
 }
 
 .navigation {
   display: grid;
-  gap: 5px;
-  flex: 0 0 auto;
+  gap: 6px;
+  width: 100%;
 }
 
 .nav-item {
   position: relative;
   display: flex;
-  min-height: 47px;
+  flex-direction: column;
   align-items: center;
-  gap: 13px;
-  padding: 0 13px;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px;
   border-left: 3px solid transparent;
-  border-radius: 7px;
-  color: $sidebar-text;
-  font-size: 14px;
+  border-radius: 9px;
+  color: $rail-text;
+  font-size: 10.5px;
   font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
   text-decoration: none;
-  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
 
   &:hover {
-    color: #fff;
+    color: #f8fafc;
     background: rgb(255 255 255 / 6%);
   }
 
   &.active {
-    border-left-color: #4c8dff;
-    color: #fff;
-    background: #1d3762;
+    border-left-color: $emerald;
+    color: #34d399;
+    background: rgb(16 185 129 / 14%);
+    font-weight: 600;
   }
 }
 
 .nav-icon {
   width: 19px;
   height: 19px;
-  flex: 0 0 19px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.65;
+  stroke-width: 1.8;
 }
 
 .active-dot {
-  width: 5px;
-  height: 5px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: #72a5ff;
+  display: none;
 }
 
 .sidebar-bottom {
   position: relative;
-  flex: 0 0 auto;
   margin-top: auto;
-  padding-top: 16px;
-
-  .profile-actions {
-    position: absolute;
-    top: -18px;
-    right: 0;
-    margin: 5px 8px 0;
-    padding: 5px;
-    border: 1px solid rgb(255 255 255 / 9%);
-    border-radius: 7px;
-    background: #19263d;
-  }
+  padding-top: 12px;
+  border-top: 1px solid #1e293b;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .profile {
   display: flex;
-  min-height: 64px;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 10px 8px 0;
-  border-top: 1px solid rgb(255 255 255 / 9%);
+  gap: 4px;
+  width: 100%;
 }
 
 .profile-link {
   display: flex;
-  min-width: 0;
-  flex: 1;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  border-radius: 6px;
+  gap: 4px;
   color: inherit;
   text-decoration: none;
 }
 
-.avatar,
 .avatar svg {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  overflow: hidden;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
+  border: 2px solid #334155;
 }
 
 .profile-copy {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-}
-
-.profile-name {
-  overflow: hidden;
-  color: #f0f3f8;
-  font-size: 14px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-role {
-  color: #8491a8;
-  font-size: 12px;
+  display: none;
 }
 
 .profile-menu-toggle {
   display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
   place-items: center;
-  margin-left: auto;
+  width: 28px;
+  height: 22px;
   border: 0;
   border-radius: 6px;
-  color: $sidebar-text;
+  color: $rail-text;
   background: transparent;
   cursor: pointer;
 
-  &:hover,
-  &[aria-expanded="true"] {
+  &:hover {
     color: #fff;
     background: rgb(255 255 255 / 8%);
-  }
-
-  &:focus-visible {
-    outline: 2px solid $sidebar-highlight;
   }
 }
 
 .profile-more {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   fill: currentColor;
+}
+
+.profile-actions {
+  width: 100%;
+  padding: 4px;
+  border-radius: 8px;
+  background: #1e293b;
 }
 
 .sign-out {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 9px;
-  padding: 8px 9px;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 4px;
   border: 0;
-  border-radius: 5px;
-  color: $sidebar-text;
+  border-radius: 6px;
+  color: #f8fafc;
   background: transparent;
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
+  font-size: 11px;
   cursor: pointer;
 
   &:hover {
-    color: #fff;
-    background: rgb(255 255 255 / 7%);
+    background: rgb(255 255 255 / 10%);
   }
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 1.7;
+    stroke-width: 1.8;
   }
 }
 
 .logout-error {
-  margin: 4px 8px 0;
-  color: #ffb4ad;
-  font-size: 12px;
+  color: #fca5a5;
+  font-size: 10.5px;
+  text-align: center;
 }
 
 .mobile-menu-toggle,
@@ -262,12 +228,45 @@ $sidebar-highlight: #78a7ff;
 @media (max-width: 768px) {
   .sidebar {
     z-index: 40;
+    width: 220px;
+    align-items: stretch;
+    padding: 20px 14px;
     transform: translateX(-100%);
     transition: transform 220ms ease;
 
     &.is-open {
       transform: translateX(0);
     }
+  }
+
+  .brand,
+  .nav-item,
+  .profile,
+  .profile-link {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .nav-item {
+    gap: 12px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+
+  .profile-copy {
+    display: grid;
+    font-size: 12px;
+  }
+
+  .profile-name {
+    color: #f8fafc;
+    font-weight: 600;
+  }
+
+  .profile-role {
+    color: $rail-text;
+    font-size: 11px;
   }
 
   .mobile-menu-toggle {
@@ -279,23 +278,22 @@ $sidebar-highlight: #78a7ff;
     width: 42px;
     height: 42px;
     place-items: center;
-    border: 1px solid #e4e9f1;
+    border: 1px solid #e2e8f0;
     border-radius: 10px;
-    color: #192742;
+    color: #0f172a;
     background: #fff;
-    box-shadow: 0 4px 14px rgb(17 28 50 / 12%);
+    box-shadow: 0 4px 14px rgb(15 23 42 / 12%);
     cursor: pointer;
-    transition: left 220ms ease, background-color 180ms ease;
 
     &.menu-open {
-      left: 194px;
-      border-color: #2b3c58;
+      left: 170px;
+      border-color: #334155;
       color: #fff;
-      background: #1c2b45;
+      background: #1e293b;
     }
 
     svg {
-      width: 21px;
+      width: 20px;
       fill: none;
       stroke: currentColor;
       stroke-linecap: round;
@@ -309,15 +307,6 @@ $sidebar-highlight: #78a7ff;
     inset: 0;
     display: block;
     border: 0;
-    background: rgb(7 15 29 / 48%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .sidebar,
-  .mobile-menu-toggle,
-  .nav-item {
-    transition: none;
+    background: rgb(15 23 42 / 48%);
   }
 }

@@ -1,18 +1,27 @@
 <div class="lm-page borrowers-page">
   <header class="lm-header">
     <div>
-      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
-      <p class="eyebrow">CUSTOMER MANAGEMENT</p>
-      <h1>Borrowers / Lenders</h1>
+      <p class="lm-breadcrumb">
+        <a routerLink="/dashboard">Workspace</a>
+        <span>/</span>
+        <span>Borrowers / Lenders</span>
+      </p>
+      <div class="lm-title-row">
+        <h1>Borrowers / Lenders</h1>
+        <span class="lm-badge-mint">
+          <span class="dot" aria-hidden="true"></span>
+          Exposure Monitor
+        </span>
+      </div>
       <p class="page-description">
         Register customers, monitor combined active loan exposure, and open multi-loan dashboards.
       </p>
     </div>
     <div class="lm-actions">
-      <button mat-stroked-button type="button" (click)="toggleRegisterForm()">
+      <button class="lm-btn-mint" type="button" (click)="toggleRegisterForm()">
         {{ showRegisterForm() ? 'Close Form' : '+ Register Customer' }}
       </button>
-      <a mat-flat-button color="primary" routerLink="/new-loan">+ New Loan</a>
+      <a class="lm-btn-emerald" routerLink="/new-loan">+ New Loan</a>
     </div>
   </header>
 

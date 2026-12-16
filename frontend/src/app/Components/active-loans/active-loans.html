@@ -1,16 +1,25 @@
 <div class="lm-page active-loans-page">
   <header class="lm-header">
     <div>
-      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
-      <p class="eyebrow">LOAN MANAGEMENT</p>
-      <h1>Active Loans</h1>
+      <p class="lm-breadcrumb">
+        <a routerLink="/dashboard">Workspace</a>
+        <span>/</span>
+        <span>Active Loans</span>
+      </p>
+      <div class="lm-title-row">
+        <h1>Active Loans</h1>
+        <span class="lm-badge-mint">
+          <span class="dot" aria-hidden="true"></span>
+          Live Tracking
+        </span>
+      </div>
       <p class="page-description">
         Live interest tracking, dynamic due-date alerts, interest payments, and capitalization history.
       </p>
     </div>
     <div class="lm-actions">
-      <a mat-stroked-button routerLink="/collect-payment">Collect Payment</a>
-      <a mat-flat-button color="primary" routerLink="/new-loan">+ New Loan</a>
+      <a class="lm-btn-mint" routerLink="/collect-payment">Collect Payment</a>
+      <a class="lm-btn-emerald" routerLink="/new-loan">+ New Loan</a>
     </div>
   </header>
 

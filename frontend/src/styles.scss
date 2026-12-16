@@ -764,20 +764,114 @@ tr:hover .borrower-avatar {
 }
 
 
-/* Loan Management Shared Styles (Material + Risk + Receipt) */
+/* Loan Management Shared Styles (Fintech Mint/Emerald + Material) */
 .lm-page {
-  padding: 24px 28px;
+  padding: 24px 30px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 18px;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
+  background: #f6f8fb;
 }
 
 .lm-page > * {
   min-width: 0;
   max-width: 100%;
+}
+
+.lm-breadcrumb {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lm-breadcrumb a {
+  color: #64748b;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.lm-breadcrumb a:hover {
+  color: #059669;
+}
+
+.lm-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lm-badge-mint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lm-badge-mint .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.lm-btn-outline,
+.lm-btn-mint,
+.lm-btn-emerald {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.lm-btn-outline {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #dbe2ea;
+}
+.lm-btn-outline:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.lm-btn-mint {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+.lm-btn-mint:hover {
+  background: #a7f3d0;
+}
+
+.lm-btn-emerald {
+  background: #10b981;
+  color: #ffffff;
+  border: 1px solid #10b981;
+  box-shadow: 0 4px 12px -4px rgb(16 185 129 / 45%);
+}
+.lm-btn-emerald:hover {
+  background: #059669;
+  border-color: #059669;
 }
 
 .lm-header {
@@ -793,10 +887,11 @@ tr:hover .borrower-avatar {
 }
 
 .lm-header h1 {
-  margin: 4px 0;
-  font-size: clamp(20px, 2.5vw, 26px);
+  margin: 2px 0;
+  font-size: clamp(22px, 2.5vw, 28px);
   font-weight: 700;
-  color: #14213a;
+  letter-spacing: -0.02em;
+  color: #0f172a;
   word-break: break-word;
 }
 
@@ -817,38 +912,212 @@ tr:hover .borrower-avatar {
 
 .lm-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
   gap: 14px;
   min-width: 0;
 }
 
 .lm-kpi-card {
-  padding: 16px;
-  border-radius: 12px;
-  background: #fff;
-  border: 1px solid #e3eaf5;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ffffff 42%, #ecfdf5 100%);
+  border: 1px solid #d1fae5;
+  box-shadow: 0 2px 10px -4px rgb(15 23 42 / 5%);
   display: grid;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.lm-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
 .lm-kpi-card span {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: #475569;
 }
 
 .lm-kpi-card strong {
-  font-size: 21px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: #0f172a;
 }
 
 .lm-kpi-card small {
   font-size: 12px;
   color: #64748b;
+}
+
+.lm-kpi-card .lm-kpi-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lm-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.lm-chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.lm-chip:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.lm-chip.active {
+  border-color: #10b981;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 600;
+}
+
+.lm-surface-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px -4px rgb(15 23 42 / 5%);
+  overflow: hidden;
+}
+
+.lm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 18px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.lm-search-box {
+  flex: 1 1 280px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.lm-search-box input {
+  border: 0;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+  color: #0f172a;
+  background: transparent;
+}
+
+.lm-select-clean {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+  font-size: 13px;
+  color: #334155;
+  cursor: pointer;
+}
+
+.lm-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.lm-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lm-page-btn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.lm-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tx-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.tx-type-badge.repayment {
+  background: #dcfce7;
+  color: #166534;
+}
+.tx-type-badge.disbursement {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.tx-type-badge.renewal {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+.tx-type-badge.capitalization {
+  background: #fef3c7;
+  color: #b45309;
+}
+.tx-type-badge.adjustment {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.tx-method-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
 .risk-banner {
