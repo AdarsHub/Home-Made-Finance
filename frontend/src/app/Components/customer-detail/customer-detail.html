@@ -1,12 +1,23 @@
 <div class="lm-page">
   <header class="lm-header">
     <div>
-      <a class="back-link" routerLink="/borrowers">← All Customers</a>
-      <p class="eyebrow">CUSTOMER MULTIPLE LOAN DASHBOARD</p>
+      <p class="lm-breadcrumb">
+        <a routerLink="/dashboard">Workspace</a>
+        <span>/</span>
+        <a routerLink="/borrowers">Borrowers</a>
+        <span>/</span>
+        <span>{{ data()?.customer?.name || 'Customer Dashboard' }}</span>
+      </p>
       @if (data()) {
-        <h1>{{ data()!.customer.name }}</h1>
-        <p class="muted">
-          {{ data()!.customer.customerCode }} · {{ data()!.customer.phone }} · {{ data()!.customer.address }}
+        <div class="lm-title-row">
+          <h1>{{ data()!.customer.name }}</h1>
+          <span class="lm-badge-mint">
+            <span class="dot" aria-hidden="true"></span>
+            {{ data()!.customer.customerCode }}
+          </span>
+        </div>
+        <p class="page-description">
+          {{ data()!.customer.phone }} · {{ data()!.customer.address }}
         </p>
       } @else {
         <h1>Customer Dashboard</h1>
@@ -15,15 +26,14 @@
     @if (data()) {
       <div class="lm-actions">
         <a
-          mat-flat-button
-          color="primary"
+          class="lm-btn-emerald"
           routerLink="/new-loan"
           [queryParams]="{ customerId: data()!.customer.id }"
         >
           + Add New Loan
         </a>
         <a
-          mat-stroked-button
+          class="lm-btn-mint"
           routerLink="/collect-payment"
           [queryParams]="{ customerId: data()!.customer.id }"
         >
