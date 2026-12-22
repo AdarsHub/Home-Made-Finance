@@ -17,20 +17,20 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024;
         gap: 12px;
       }
       .attach-box {
-        border: 1px dashed #cbd5e1;
+        border: 1px dashed var(--hmf-border-input, #cbd5e1);
         border-radius: 10px;
         padding: 12px;
-        background: #f8fafc;
+        background: var(--hmf-surface-2, #f8fafc);
         display: grid;
         gap: 8px;
       }
       .attach-head strong {
         display: block;
         font-size: 13px;
-        color: #0f172a;
+        color: var(--hmf-ink, #0f172a);
       }
       .attach-head small {
-        color: #64748b;
+        color: var(--hmf-muted, #64748b);
         font-size: 11.5px;
       }
       .attach-actions {
@@ -47,11 +47,11 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024;
         max-height: 150px;
         object-fit: cover;
         border-radius: 8px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid var(--hmf-border-input, #cbd5e1);
       }
       .attach-meta {
         font-size: 11.5px;
-        color: #475569;
+        color: var(--hmf-muted, #475569);
         word-break: break-word;
       }
     `,

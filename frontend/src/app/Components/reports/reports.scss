@@ -1,12 +1,12 @@
-$ink: #17243b;
-$muted: #7b879b;
-$border: #e8ecf3;
+$ink: var(--hmf-ink);
+$muted: var(--hmf-muted-2);
+$border: var(--hmf-border);
 
 .reports-page {
   min-height: 100%;
   padding: 27px 30px 36px;
   color: $ink;
-  background: #f5f7fb;
+  background: var(--hmf-bg-alt);
 
   .page-header,
   .panel-heading {
@@ -23,7 +23,7 @@ $border: #e8ecf3;
   .back-link {
     display: inline-block;
     margin-bottom: 16px;
-    color: #63728b;
+    color: var(--hmf-muted);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
@@ -31,7 +31,7 @@ $border: #e8ecf3;
 
   .eyebrow {
     margin: 0 0 5px;
-    color: #728099;
+    color: var(--hmf-muted);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: .1em;
@@ -45,7 +45,7 @@ $border: #e8ecf3;
 
   h1 {
     margin-bottom: 5px;
-    color: #14213a;
+    color: var(--hmf-ink);
     font-size: 27px;
   }
 
@@ -58,8 +58,8 @@ $border: #e8ecf3;
   .demo-label {
     padding: 6px 10px;
     border-radius: 14px;
-    color: #3971cf;
-    background: #eef4ff;
+    color: var(--hmf-link);
+    background: var(--hmf-surface-3);
     font-size: 11px;
     font-weight: 700;
   }
@@ -75,7 +75,7 @@ $border: #e8ecf3;
   .panel {
     border: 1px solid $border;
     border-radius: 10px;
-    background: #fff;
+    background: var(--hmf-surface);
   }
 
   .summary-card {
@@ -88,12 +88,12 @@ $border: #e8ecf3;
     > span:first-child,
     small {
       max-width: calc(100% - 25px);
-      color: #8490a2;
+      color: $muted;
       font-size: 12.5px;
     }
 
     strong {
-      color: #15213a;
+      color: var(--hmf-ink);
       font-size: 23px;
     }
   }
@@ -148,18 +148,18 @@ $border: #e8ecf3;
 
     h2 {
       margin-bottom: 4px;
-      color: #1c2941;
+      color: var(--hmf-ink);
       font-size: 16px;
     }
 
     p {
       margin-bottom: 0;
-      color: #8994a6;
+      color: $muted;
       font-size: 12.5px;
     }
 
     > a {
-      color: #3971cf;
+      color: var(--hmf-link);
       font-size: 12.5px;
       font-weight: 600;
       text-decoration: none;
@@ -173,10 +173,10 @@ $border: #e8ecf3;
     height: 38px;
     flex: 0 0 38px;
     place-items: center;
-    border: 5px solid #e8eefb;
+    border: 5px solid var(--hmf-surface-3);
     border-top-color: #4a7fe0;
     border-radius: 50%;
-    color: #344769;
+    color: var(--hmf-ink);
     font-size: 9px;
     font-weight: 700;
   }
@@ -191,16 +191,16 @@ $border: #e8ecf3;
     grid-template-columns: 9px minmax(78px, auto) 24px minmax(50px, 1fr) 36px;
     align-items: center;
     gap: 8px;
-    color: #65728a;
+    color: var(--hmf-muted);
     font-size: 13px;
 
     > strong {
-      color: #34415a;
+      color: var(--hmf-ink);
       font-size: 13px;
     }
 
     > small {
-      color: #8792a4;
+      color: $muted;
       font-size: 12px;
       text-align: right;
     }
@@ -228,7 +228,7 @@ $border: #e8ecf3;
     height: 6px;
     overflow: hidden;
     border-radius: 5px;
-    background: #f0f2f6;
+    background: var(--hmf-surface-3);
 
     > span {
       display: block;
@@ -252,7 +252,7 @@ $border: #e8ecf3;
   .progress-summary {
     margin-top: 22px;
     padding-top: 15px;
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--hmf-border-soft);
   }
 
   .progress-heading {
@@ -260,11 +260,11 @@ $border: #e8ecf3;
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 9px;
-    color: #68758a;
+    color: var(--hmf-muted);
     font-size: 13px;
 
     strong {
-      color: #34415a;
+      color: var(--hmf-ink);
     }
   }
 
@@ -277,7 +277,7 @@ $border: #e8ecf3;
     min-height: 56px;
     align-items: center;
     gap: 9px;
-    border-bottom: 1px solid #f0f2f6;
+    border-bottom: 1px solid var(--hmf-border-soft);
 
     &:last-of-type {
       border-bottom: 0;
@@ -291,8 +291,8 @@ $border: #e8ecf3;
     flex: 0 0 34px;
     place-items: center;
     border-radius: 50%;
-    color: #5674a7;
-    background: #edf2fb;
+    color: var(--hmf-link);
+    background: var(--hmf-surface-3);
     font-size: 11.5px;
     font-weight: 700;
   }
@@ -305,20 +305,20 @@ $border: #e8ecf3;
 
     strong {
       overflow: hidden;
-      color: #36445b;
+      color: var(--hmf-ink);
       font-size: 13px;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     small {
-      color: #8994a6;
+      color: $muted;
       font-size: 11.5px;
     }
   }
 
   .loan-amount {
-    color: #36445b;
+    color: var(--hmf-ink);
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;

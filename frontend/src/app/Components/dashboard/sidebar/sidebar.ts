@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Component({
   imports: [CommonModule, RouterLink, RouterLinkActive],
@@ -11,6 +12,7 @@ import { AuthService } from '../../../auth/auth.service';
 })
 export class Sidebar {
   readonly auth = inject(AuthService);
+  readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
   isMobileMenuOpen = false;
   isProfileMenuOpen = false;

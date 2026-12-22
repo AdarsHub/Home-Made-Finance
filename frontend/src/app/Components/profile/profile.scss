@@ -1,8 +1,8 @@
 .profile-page {
   min-height: 100%;
   padding: 30px clamp(20px, 4vw, 46px) 36px;
-  color: #17243b;
-  background: #f5f7fb;
+  color: var(--hmf-ink, #17243b);
+  background: var(--hmf-bg-alt, #f5f7fb);
 }
 
 .page-header {
@@ -16,7 +16,7 @@
 .back-link {
   display: inline-block;
   margin-bottom: 18px;
-  color: #63728b;
+  color: var(--hmf-muted, #63728b);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -24,7 +24,7 @@
 
 .eyebrow {
   margin: 0 0 5px;
-  color: #728099;
+  color: var(--hmf-muted, #728099);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .1em;
@@ -38,23 +38,23 @@ p {
 
 h1 {
   margin-bottom: 5px;
-  color: #14213a;
+  color: var(--hmf-ink, #14213a);
   font-size: 27px;
 }
 
 .page-description {
   margin-bottom: 0;
-  color: #7b879b;
+  color: var(--hmf-muted-2, #7b879b);
   font-size: 14px;
 }
 
 .account-label {
   margin-bottom: 4px;
   padding: 7px 11px;
-  border: 1px solid #dfe8f7;
+  border: 1px solid var(--hmf-border, #dfe8f7);
   border-radius: 16px;
-  color: #5272a5;
-  background: #f1f6ff;
+  color: var(--hmf-link, #5272a5);
+  background: var(--hmf-surface-3, #f1f6ff);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .06em;
@@ -64,10 +64,10 @@ h1 {
 .profile-card {
   max-width: 980px;
   overflow: hidden;
-  border: 1px solid #e8ecf3;
+  border: 1px solid var(--hmf-border, #e8ecf3);
   border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgb(23 36 59 / 3%);
+  background: var(--hmf-surface, #fff);
+  box-shadow: var(--hmf-shadow, 0 8px 24px rgb(23 36 59 / 3%));
 }
 
 .profile-hero {
@@ -75,8 +75,8 @@ h1 {
   align-items: center;
   gap: 16px;
   padding: 24px;
-  border-bottom: 1px solid #edf0f5;
-  background: linear-gradient(110deg, #f8faff, #fff);
+  border-bottom: 1px solid var(--hmf-border-soft, #edf0f5);
+  background: var(--hmf-hero-bg, linear-gradient(110deg, #f8faff, #fff));
 }
 
 .profile-avatar {
@@ -86,8 +86,8 @@ h1 {
   flex: 0 0 62px;
   place-items: center;
   border-radius: 50%;
-  color: #315ea8;
-  background: #eaf0fb;
+  color: var(--hmf-link, #315ea8);
+  background: var(--hmf-surface-3, #eaf0fb);
 }
 
 .profile-avatar svg {
@@ -105,7 +105,7 @@ h1 {
 
 .identity-label {
   margin: 0 0 5px;
-  color: #728099;
+  color: var(--hmf-muted, #728099);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .08em;
@@ -114,14 +114,14 @@ h1 {
 .profile-identity h2 {
   overflow: hidden;
   margin: 0 0 4px;
-  color: #1c2941;
+  color: var(--hmf-ink, #1c2941);
   font-size: 20px;
   text-overflow: ellipsis;
 }
 
 .identity-caption {
   margin: 0;
-  color: #8994a6;
+  color: var(--hmf-muted, #8994a6);
   font-size: 13px;
 }
 
@@ -132,8 +132,8 @@ h1 {
   margin-left: auto;
   padding: 7px 11px;
   border-radius: 14px;
-  color: #198362;
-  background: #e8f7f1;
+  color: var(--hmf-mint-ink, #198362);
+  background: var(--hmf-mint-bg, #e8f7f1);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -156,13 +156,13 @@ h1 {
 
 .section-heading h3 {
   margin: 0 0 4px;
-  color: #1c2941;
+  color: var(--hmf-ink, #1c2941);
   font-size: 15px;
 }
 
 .section-heading p {
   margin: 0;
-  color: #8994a6;
+  color: var(--hmf-muted, #8994a6);
   font-size: 12.5px;
 }
 
@@ -177,19 +177,19 @@ h1 {
   display: grid;
   gap: 7px;
   padding: 13px;
-  border: 1px solid #edf0f5;
+  border: 1px solid var(--hmf-border-soft, #edf0f5);
   border-radius: 8px;
-  background: #fbfcfe;
+  background: var(--hmf-surface-2, #fbfcfe);
 }
 
 .profile-details dt {
-  color: #8994a6;
+  color: var(--hmf-muted, #8994a6);
   font-size: 12px;
 }
 
 .profile-details dd {
   margin: 0;
-  color: #35435a;
+  color: var(--hmf-ink, #35435a);
   font-size: 14px;
   font-weight: 600;
 }
@@ -197,11 +197,11 @@ h1 {
 .profile-note {
   margin: 0;
   padding: 14px 24px;
-  border-top: 1px solid #edf0f5;
-  color: #8994a6;
+  border-top: 1px solid var(--hmf-border-soft, #edf0f5);
+  color: var(--hmf-muted, #8994a6);
   font-size: 12.5px;
   line-height: 1.5;
-  background: #fbfcfe;
+  background: var(--hmf-surface-2, #fbfcfe);
 }
 
 @media (max-width: 600px) {

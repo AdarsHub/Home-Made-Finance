@@ -13,7 +13,8 @@
   min-width: 0;
   max-width: 100%;
   margin-left: 96px;
-  background: #f6f8fb;
+  color: var(--hmf-ink, #0f172a);
+  background: var(--hmf-bg, #f6f8fb);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -25,9 +26,9 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 30px;
-  border-top: 1px solid #e8ecf3;
-  color: #8994a6;
-  background: #fff;
+  border-top: 1px solid var(--hmf-border-soft, #e8ecf3);
+  color: var(--hmf-muted, #8994a6);
+  background: var(--hmf-surface, #fff);
   font-size: 12px;
 }
 
