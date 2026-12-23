@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   imports: [CommonModule, FormsModule, RouterLink],
@@ -12,6 +13,7 @@ import { AuthService } from '../../auth/auth.service';
 })
 export class Settings {
   readonly auth = inject(AuthService);
+  readonly themeService = inject(ThemeService);
 
   defaultFrequency: 'daily' | 'weekly' | 'monthly' = 'monthly';
   defaultRate = 2;

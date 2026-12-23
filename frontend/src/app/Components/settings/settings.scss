@@ -1,12 +1,12 @@
-$ink: #17243b;
-$muted: #7b879b;
-$border: #e8ecf3;
+$ink: var(--hmf-ink);
+$muted: var(--hmf-muted-2);
+$border: var(--hmf-border);
 
 .settings-page {
   min-height: 100%;
   padding: 27px 30px 36px;
   color: $ink;
-  background: #f5f7fb;
+  background: var(--hmf-bg-alt);
 
   .page-header {
     display: flex;
@@ -19,7 +19,7 @@ $border: #e8ecf3;
   .back-link {
     display: inline-block;
     margin-bottom: 16px;
-    color: #63728b;
+    color: var(--hmf-muted);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
@@ -27,7 +27,7 @@ $border: #e8ecf3;
 
   .eyebrow {
     margin: 0 0 5px;
-    color: #728099;
+    color: var(--hmf-muted);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: .1em;
@@ -41,7 +41,7 @@ $border: #e8ecf3;
 
   h1 {
     margin-bottom: 5px;
-    color: #14213a;
+    color: var(--hmf-ink);
     font-size: 27px;
   }
 
@@ -56,7 +56,7 @@ $border: #e8ecf3;
     min-height: 36px;
     align-items: center;
     gap: 8px;
-    color: #3971cf;
+    color: var(--hmf-link);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
@@ -77,7 +77,7 @@ $border: #e8ecf3;
     padding: 8px;
     border: 1px solid $border;
     border-radius: 9px;
-    background: #fff;
+    background: var(--hmf-surface);
 
     a {
       display: flex;
@@ -86,7 +86,7 @@ $border: #e8ecf3;
       gap: 9px;
       padding: 0 9px;
       border-radius: 6px;
-      color: #68758a;
+      color: var(--hmf-muted);
       font-size: 13px;
       font-weight: 600;
       text-decoration: none;
@@ -95,18 +95,18 @@ $border: #e8ecf3;
         display: grid;
         width: 18px;
         place-items: center;
-        color: #8390a5;
+        color: var(--hmf-muted);
         font-size: 14px;
       }
 
       &:hover,
       &.selected {
-        color: #3266c7;
-        background: #f0f5ff;
+        color: #10b981;
+        background: var(--hmf-mint-bg);
       }
 
       &.selected > span {
-        color: #3266c7;
+        color: #10b981;
       }
     }
   }
@@ -122,7 +122,7 @@ $border: #e8ecf3;
     padding: 18px;
     border: 1px solid $border;
     border-radius: 10px;
-    background: #fff;
+    background: var(--hmf-surface);
   }
 
   .panel-heading {
@@ -134,14 +134,68 @@ $border: #e8ecf3;
 
     h2 {
       margin: 0 0 4px;
-      color: #1c2941;
+      color: var(--hmf-ink);
       font-size: 16px;
     }
 
     p {
       margin: 0;
-      color: #8994a6;
+      color: $muted;
       font-size: 12.5px;
+    }
+  }
+
+  .theme-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .theme-choice-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid $border;
+    border-radius: 9px;
+    background: var(--hmf-surface-2);
+    color: $ink;
+    text-align: left;
+    cursor: pointer;
+
+    &.active {
+      border-color: #10b981;
+      background: var(--hmf-mint-bg);
+    }
+  }
+
+  .theme-swatch {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 8px;
+    border: 1px solid $border;
+
+    &.light {
+      background: linear-gradient(135deg, #f6f8fb 50%, #ffffff 50%);
+    }
+
+    &.dark {
+      background: linear-gradient(135deg, #0b1220 50%, #162238 50%);
+    }
+  }
+
+  .theme-choice-copy {
+    display: grid;
+    gap: 2px;
+
+    strong {
+      font-size: 13.5px;
+    }
+
+    small {
+      color: $muted;
+      font-size: 12px;
     }
   }
 
@@ -150,13 +204,13 @@ $border: #e8ecf3;
     align-items: center;
     gap: 11px;
     padding: 12px;
-    border: 1px solid #edf0f5;
+    border: 1px solid var(--hmf-border-soft);
     border-radius: 8px;
-    background: #fbfcfe;
+    background: var(--hmf-surface-2);
 
     > a {
       margin-left: auto;
-      color: #3971cf;
+      color: var(--hmf-link);
       font-size: 12.5px;
       font-weight: 600;
       text-decoration: none;
@@ -172,7 +226,7 @@ $border: #e8ecf3;
     place-items: center;
     border-radius: 50%;
     color: #fff;
-    background: linear-gradient(145deg, #6e8fe0, #3e67c0);
+    background: linear-gradient(145deg, #10b981, #059669);
     font-size: 13px;
     font-weight: 700;
   }
@@ -182,12 +236,12 @@ $border: #e8ecf3;
     gap: 4px;
 
     strong {
-      color: #34415a;
+      color: var(--hmf-ink);
       font-size: 14px;
     }
 
     span {
-      color: #8994a6;
+      color: $muted;
       font-size: 12px;
     }
   }
@@ -198,15 +252,15 @@ $border: #e8ecf3;
     height: 31px;
     place-items: center;
     border-radius: 9px;
-    color: #3971cf;
-    background: #eef4ff;
+    color: var(--hmf-link);
+    background: var(--hmf-surface-3);
     font-size: 13px;
     font-weight: 700;
   }
 
   .notification-icon {
-    color: #a16d17;
-    background: #fff5df;
+    color: #d97706;
+    background: var(--hmf-surface-3);
   }
 
   .field-grid {
@@ -218,7 +272,7 @@ $border: #e8ecf3;
   .field {
     display: grid;
     gap: 7px;
-    color: #45536b;
+    color: var(--hmf-ink-3);
     font-size: 13px;
     font-weight: 600;
 
@@ -226,10 +280,10 @@ $border: #e8ecf3;
     .rate-input {
       width: 100%;
       min-height: 40px;
-      border: 1px solid #e1e6ef;
+      border: 1px solid var(--hmf-border-input);
       border-radius: 7px;
-      color: #36445b;
-      background: #fff;
+      color: var(--hmf-ink);
+      background: var(--hmf-surface-2);
       font: inherit;
       font-size: 13.5px;
       font-weight: 400;
@@ -251,7 +305,7 @@ $border: #e8ecf3;
       padding: 0 11px;
       border: 0;
       outline: 0;
-      color: #36445b;
+      color: var(--hmf-ink);
       background: transparent;
       font: inherit;
       font-size: 13.5px;
@@ -259,7 +313,7 @@ $border: #e8ecf3;
 
     > span {
       padding: 0 10px;
-      color: #8390a5;
+      color: $muted;
       font-size: 12px;
       white-space: nowrap;
     }
@@ -268,7 +322,7 @@ $border: #e8ecf3;
   .inline-note,
   .data-note {
     margin: 11px 0 0;
-    color: #8994a6;
+    color: $muted;
     font-size: 12px;
     line-height: 1.5;
   }
@@ -280,7 +334,7 @@ $border: #e8ecf3;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    border-bottom: 1px solid #edf0f5;
+    border-bottom: 1px solid var(--hmf-border-soft);
 
     &:last-child {
       border-bottom: 0;
@@ -296,12 +350,12 @@ $border: #e8ecf3;
       cursor: pointer;
 
       &:focus-visible + .toggle-control {
-        outline: 3px solid rgb(66 124 230 / 25%);
+        outline: 3px solid rgb(16 185 129 / 25%);
         outline-offset: 2px;
       }
 
       &:checked + .toggle-control {
-        background: #3971cf;
+        background: #10b981;
 
         &::after {
           transform: translateX(16px);
@@ -315,12 +369,12 @@ $border: #e8ecf3;
     gap: 4px;
 
     strong {
-      color: #3e4c63;
+      color: var(--hmf-ink);
       font-size: 13px;
     }
 
     small {
-      color: #8994a6;
+      color: $muted;
       font-size: 12px;
     }
   }
@@ -331,7 +385,7 @@ $border: #e8ecf3;
     height: 22px;
     flex: 0 0 38px;
     border-radius: 14px;
-    background: #cbd2de;
+    background: var(--hmf-border-input);
     pointer-events: none;
     transition: background .15s ease;
 
@@ -363,7 +417,7 @@ $border: #e8ecf3;
   .save-message {
     flex: 1;
     margin: 0;
-    color: #28775f;
+    color: #10b981;
     font-size: 12.5px;
   }
 
@@ -371,10 +425,10 @@ $border: #e8ecf3;
   .save-button {
     min-height: 38px;
     padding: 0 14px;
-    border: 1px solid #e1e6ef;
+    border: 1px solid var(--hmf-border-input);
     border-radius: 7px;
-    color: #56647a;
-    background: #fff;
+    color: var(--hmf-ink-3);
+    background: var(--hmf-surface);
     font: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -382,9 +436,9 @@ $border: #e8ecf3;
   }
 
   .save-button {
-    border-color: #2e65d5;
+    border-color: #10b981;
     color: #fff;
-    background: #2e65d5;
+    background: #10b981;
   }
 
   @media (max-width: 700px) {
@@ -419,7 +473,8 @@ $border: #e8ecf3;
       padding: 14px;
     }
 
-    .field-grid {
+    .field-grid,
+    .theme-choice-grid {
       grid-template-columns: 1fr;
     }
 

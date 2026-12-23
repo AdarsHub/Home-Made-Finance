@@ -7,7 +7,7 @@
 }
 
 .back-link {
-  color: #475569;
+  color: var(--hmf-muted, #475569);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -15,7 +15,7 @@
 
 .page-description,
 .muted {
-  color: #64748b;
+  color: var(--hmf-muted, #64748b);
   font-size: 13px;
   margin: 4px 0 0;
 }

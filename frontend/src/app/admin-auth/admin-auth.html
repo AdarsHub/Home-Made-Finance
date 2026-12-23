@@ -4,9 +4,19 @@
       <p class="eyebrow">Home-Made Finance</p>
       <div class="header-row">
         <h1>Admin Access</h1>
-        <button type="button" class="btn btn-outline" (click)="onLogAdmins()">
-          Console Log Admins
-        </button>
+        <div class="header-actions">
+          <button
+            type="button"
+            class="btn btn-outline"
+            [attr.aria-label]="themeService.isDark() ? 'Switch to light view' : 'Switch to dark view'"
+            (click)="themeService.toggleTheme()"
+          >
+            {{ themeService.isDark() ? '☀ Light' : '☾ Dark' }}
+          </button>
+          <button type="button" class="btn btn-outline" (click)="onLogAdmins()">
+            Console Log Admins
+          </button>
+        </div>
       </div>
       <p class="subtitle">Authorize with the Admin Password to create a new admin and sign in.</p>
     </header>

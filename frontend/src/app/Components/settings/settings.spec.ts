@@ -37,4 +37,20 @@ describe('Settings', () => {
     fixture.detectChanges();
     expect(component.saveMessage).toContain('not saved to a backend');
   });
+
+  it('switches workspace appearance between light and dark views', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const buttons = page.querySelectorAll('.theme-choice-card') as NodeListOf<HTMLButtonElement>;
+    expect(buttons.length).toBe(2);
+
+    buttons[1].click();
+    fixture.detectChanges();
+    expect(component.themeService.isDark()).toBe(true);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(component.themeService.isDark()).toBe(false);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
 });

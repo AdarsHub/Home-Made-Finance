@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, Inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ThemeService } from './services/theme.service';
 
 @Component({
   imports: [RouterOutlet],
@@ -13,7 +14,8 @@ export class App implements OnInit {
 
   constructor(
     private readonly httpClient: HttpClient,
-    @Inject(PLATFORM_ID) private readonly platformId: object
+    @Inject(PLATFORM_ID) private readonly platformId: object,
+    private readonly themeService: ThemeService
   ) {}
 
   ngOnInit(): void {

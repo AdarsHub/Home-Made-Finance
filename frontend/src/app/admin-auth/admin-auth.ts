@@ -4,6 +4,7 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { AdminService } from '../services/admin.service';
+import { ThemeService } from '../services/theme.service';
 
 type AuthMode = 'register' | 'login';
 
@@ -17,6 +18,7 @@ type AuthMode = 'register' | 'login';
 export class AdminAuthComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly adminService = inject(AdminService);
+  readonly themeService = inject(ThemeService);
   private readonly router = inject(Router, { optional: true });
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));

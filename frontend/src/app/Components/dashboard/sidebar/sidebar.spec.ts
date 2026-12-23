@@ -58,4 +58,19 @@ describe('Sidebar', () => {
     expect(fixture.nativeElement.querySelector('.profile-actions a')).toBeNull();
     expect(fixture.nativeElement.querySelector('.profile-actions button').textContent).toContain('Sign out');
   });
+
+  it('toggles between light and dark theme for eye comfort', () => {
+    const themeBtn = fixture.nativeElement.querySelector('.theme-toggle') as HTMLButtonElement;
+    expect(themeBtn).toBeTruthy();
+    expect(themeBtn.textContent).toContain('Dark');
+
+    themeBtn.click();
+    fixture.detectChanges();
+
+    expect(component.themeService.isDark()).toBe(true);
+    expect(themeBtn.textContent).toContain('Light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    component.themeService.setTheme('light');
+  });
 });
