@@ -42,8 +42,8 @@ router.get('/', async (req, res) => {
     }
 
     const [transactions, customers] = await Promise.all([
-      Transaction.find(filter).sort({ paymentDate: -1, createdAt: -1 }),
-      Customer.find(),
+      Transaction.find(filter).sort({ paymentDate: -1, createdAt: -1 }).lean(),
+      Customer.find().select('name phone').lean(),
     ]);
 
     const attachmentIds = Array.from(
@@ -57,7 +57,7 @@ router.get('/', async (req, res) => {
       )
     );
     const attachments =
-      attachmentIds.length > 0 ? await Attachment.find({ _id: { $in: attachmentIds } }) : [];
+      attachmentIds.length > 0 ? await Attachment.find({ _id: { $in: attachmentIds } }).lean() : [];
     const attachmentMap = new Map(attachments.map((a) => [a._id.toString(), a]));
 
     const customerMap = new Map(customers.map((c) => [c._id.toString(), c]));

@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -28,6 +28,7 @@ import { DeleteCustomerDialog } from '../loan-dialogs/delete-customer-dialog';
   selector: 'app-borrowers',
   styleUrl: './borrowers.scss',
   templateUrl: './borrowers.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Borrowers implements OnInit {
   private readonly loanApi = inject(LoanApiService);

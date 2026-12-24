@@ -18,9 +18,12 @@ router.get('/summary', async (_req, res) => {
     const currentMonthPrefix = today.slice(0, 7);
 
     const [customers, loans, transactions] = await Promise.all([
-      Customer.find(),
-      Loan.find().sort({ createdAt: -1 }),
-      Transaction.find().sort({ paymentDate: -1, createdAt: -1 }),
+      Customer.find().select('name phone customerCode').lean(),
+      Loan.find().sort({ createdAt: -1 }).lean(),
+      Transaction.find()
+        .sort({ paymentDate: -1, createdAt: -1 })
+        .select('type paymentDate principalAllocatedPaise interestAllocatedPaise')
+        .lean(),
     ]);
 
     const customerMap = new Map(customers.map((c) => [c._id.toString(), c]));

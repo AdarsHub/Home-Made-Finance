@@ -58,6 +58,7 @@
             #adminPasswordCtrl="ngModel"
             [(ngModel)]="adminPassword"
             placeholder="Enter admin password"
+            autocomplete="off"
             required
             minlength="4"
           />
@@ -76,6 +77,7 @@
             #adminNameCtrl="ngModel"
             [(ngModel)]="name"
             placeholder="Enter admin name"
+            autocomplete="name"
             required
             minlength="2"
             maxlength="80"
@@ -95,6 +97,7 @@
             #adminEmailCtrl="ngModel"
             [(ngModel)]="email"
             placeholder="admin@example.com"
+            autocomplete="email"
             required
             email
             pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
@@ -115,6 +118,7 @@
             [ngModel]="passwordInput()"
             (ngModelChange)="onPasswordChange($event)"
             placeholder="Create a strong password"
+            autocomplete="new-password"
             required
             minlength="8"
           />
@@ -145,8 +149,9 @@
             #loginIdentifierCtrl="ngModel"
             [(ngModel)]="loginIdentifier"
             placeholder="admin@example.com or +919876543210"
+            autocomplete="username"
             required
-            pattern="^([^\s@]+@[^\s@]+\.[^\s@]{2,}|\+?[\d\s()-]{10,18})$"
+            pattern="^([^\s@]+@[^\s@]+\.[^\s@]{2,}|\+?[\d\s\(\)\-]{10,18})$"
           />
           @if (loginIdentifierCtrl.invalid && (loginIdentifierCtrl.touched || loginForm.submitted)) {
             <small class="field-error">
@@ -163,6 +168,7 @@
             #loginPasswordCtrl="ngModel"
             [(ngModel)]="loginPassword"
             placeholder="Enter password"
+            autocomplete="current-password"
             required
             minlength="6"
           />

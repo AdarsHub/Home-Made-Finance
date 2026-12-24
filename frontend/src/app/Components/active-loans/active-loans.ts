@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -37,6 +37,7 @@ import { UpdateDueDateDialog } from '../loan-dialogs/update-due-date-dialog';
   selector: 'app-active-loans',
   styleUrl: './active-loans.scss',
   templateUrl: './active-loans.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActiveLoans implements OnInit {
   private readonly loanApi = inject(LoanApiService);

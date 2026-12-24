@@ -234,12 +234,12 @@ router.get('/', async (req, res) => {
     }
 
     const [loans, customers] = await Promise.all([
-      Loan.find(filter).sort({ createdAt: -1 }),
-      Customer.find(),
+      Loan.find(filter).sort({ createdAt: -1 }).lean(),
+      Customer.find().select('name phone customerCode').lean(),
     ]);
 
     const customerMap = new Map(customers.map((c) => [c._id.toString(), c]));
-    const allLoans = filter.customerId ? await Loan.find() : loans;
+    const allLoans = filter.customerId ? await Loan.find().lean() : loans;
     const loansByCustomer = new Map<string, typeof loans>();
     for (const loan of allLoans) {
       const cid = loan.customerId.toString();
@@ -247,6 +247,7 @@ router.get('/', async (req, res) => {
       arr.push(loan);
       loansByCustomer.set(cid, arr);
     }
+    const riskByCustomer = new Map<string, ReturnType<typeof serializeRisk>>();
 
     const statusFilter =
       typeof req.query?.status === 'string' ? req.query.status.trim().toLowerCase() : '';
@@ -257,8 +258,12 @@ router.get('/', async (req, res) => {
       .map((loan) => {
         const base = serializeLoan(loan);
         const cust = customerMap.get(base.customerId);
-        const customerLoans = loansByCustomer.get(base.customerId) ?? [loan];
-        const risk = serializeRisk(evaluateCustomerRisk(customerLoans));
+        let risk = riskByCustomer.get(base.customerId);
+        if (!risk) {
+          const customerLoans = loansByCustomer.get(base.customerId) ?? [loan];
+          risk = serializeRisk(evaluateCustomerRisk(customerLoans));
+          riskByCustomer.set(base.customerId, risk);
+        }
         return {
           ...base,
           customerName: cust?.name ?? 'Unknown Customer',

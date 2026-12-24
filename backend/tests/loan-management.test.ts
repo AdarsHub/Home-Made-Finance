@@ -424,6 +424,14 @@ async function testRouteIntegration() {
   const oid = (n: number) => `${n}`.padStart(24, '0');
   let seq = 1;
 
+  const wrapQuery = <T>(value: T) => {
+    const res: any = Promise.resolve(value);
+    res.sort = () => res;
+    res.select = () => res;
+    res.lean = () => res;
+    return res;
+  };
+
   (Admin as any).findById = async () => ({
     _id: { toString: () => oid(99) },
     name: 'Test Admin',
@@ -436,11 +444,7 @@ async function testRouteIntegration() {
     customers.push(doc);
     return doc;
   };
-  (Customer as any).find = () => {
-    const res: any = Promise.resolve([...customers]);
-    res.sort = async () => [...customers];
-    return res;
-  };
+  (Customer as any).find = () => wrapQuery([...customers]);
   (Customer as any).findById = async (id: string) =>
     customers.find((c) => c._id.toString() === id) ?? null;
   (Customer as any).deleteOne = async (filter: any) => {
@@ -496,9 +500,7 @@ async function testRouteIntegration() {
     const filtered = loans.filter((l) =>
       filter.customerId ? l.customerId.toString() === filter.customerId.toString() : true
     );
-    const res: any = Promise.resolve(filtered);
-    res.sort = async () => filtered;
-    return res;
+    return wrapQuery(filtered);
   };
   (Loan as any).findById = async (id: string) =>
     loans.find((l) => l._id.toString() === id) ?? null;
@@ -559,9 +561,7 @@ async function testRouteIntegration() {
       if (filter.loanId && t.loanId.toString() !== filter.loanId.toString()) return false;
       return true;
     });
-    const res: any = Promise.resolve(filtered);
-    res.sort = async () => filtered;
-    return res;
+    return wrapQuery(filtered);
   };
 
   (AuditLog as any).create = async (dataOrArr: any) => {
@@ -629,9 +629,7 @@ async function testRouteIntegration() {
       }
       return true;
     });
-    const res: any = Promise.resolve(filtered);
-    res.sort = async () => filtered;
-    return res;
+    return wrapQuery(filtered);
   };
   (Attachment as any).findById = async (id: string) =>
     attachments.find((a) => a._id.toString() === id) ?? null;
