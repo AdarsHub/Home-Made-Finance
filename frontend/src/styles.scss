@@ -140,8 +140,8 @@ body {
 /* Shared Pro-Level Keyframes */
 @keyframes hmf-page-enter {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.96;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -151,8 +151,8 @@ body {
 
 @keyframes hmf-card-rise {
   from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.985);
+    opacity: 0.96;
+    transform: translateY(10px) scale(0.99);
   }
   to {
     opacity: 1;

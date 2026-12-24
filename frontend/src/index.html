@@ -2,10 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Frontend</title>
+  <title>InterestFlow — Home-Made Finance</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="InterestFlow admin workspace for customer loans, flexible interest calculations, repayments, renewals, and transaction ledger.">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="preconnect" href="http://localhost:3000">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('hmf_theme');
+        if (t === 'dark' || t === 'light') {
+          var r = document.documentElement;
+          r.setAttribute('data-theme', t);
+          if (t === 'dark') r.classList.add('dark-theme');
+          r.style.colorScheme = t;
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

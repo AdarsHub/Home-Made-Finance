@@ -91,8 +91,8 @@ function serializeCustomerSummary(
 router.get('/', async (_req, res) => {
   try {
     const [customers, loans] = await Promise.all([
-      Customer.find().sort({ createdAt: -1 }),
-      Loan.find().sort({ createdAt: -1 }),
+      Customer.find().sort({ createdAt: -1 }).lean(),
+      Loan.find().sort({ createdAt: -1 }).lean(),
     ]);
 
     const loansByCustomer = new Map<string, any[]>();
